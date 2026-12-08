@@ -45,7 +45,7 @@ const rowsOf = <T>(list?: DetailList<T>): { rows: T[]; total: number } => {
 
 // Colores del tema claro del rediseño (tokens.css). El correo no lee CSS
 // variables: van fijos aquí, con el mismo nombre que en el front.
-const DS = {
+export const DS = {
   text: "#0e1015",
   text2: "#464c5a",
   text3: "#767d8d",
@@ -58,7 +58,7 @@ const DS = {
   info: "#3f6fc8",
 } as const;
 
-const FONT_TITLE = "'Red Hat Display','Segoe UI',Helvetica,Arial,sans-serif";
+export const FONT_TITLE = "'Red Hat Display','Segoe UI',Helvetica,Arial,sans-serif";
 
 /**
  * Un bloque de detalle como RowList del rediseño: punto de color con el

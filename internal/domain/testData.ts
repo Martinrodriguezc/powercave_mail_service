@@ -1,5 +1,6 @@
 import fs from "fs";
 import { sendDailySummaryMail } from "../service/dailySummary/dailySummary";
+import { sendClientNotices } from "../service/clientNotice/clientNotice";
 import path from "path";
 import {
   sendBulkReminderMails,
@@ -191,6 +192,27 @@ export const TEST_MAILS: Record<string, TestMail> = {
         },
         testContext(),
       ),
+  },
+
+  client_notice: {
+    label: "Aviso a cliente: plan por vencer (UI nueva)",
+    send: (ctx) =>
+      sendClientNotices(
+        {
+          kind: "expiring",
+          gymName: gym(ctx),
+          logoUrl: logo(ctx),
+          notices: [
+            {
+              to: ctx.to,
+              subject: subject("Tu plan vence en 3 días"),
+              title: "¡No pierdas tu ritmo!",
+              body: "Hola Camila,\n\nTu plan Mensual Full vence en 3 días. Renuévalo desde la App en un par de clics y sigue entrenando sin pausa.",
+            },
+          ],
+        },
+        testContext(),
+      ).then(() => undefined),
   },
 
   daily_summary: {
