@@ -47,15 +47,12 @@ function renderBlock(opts: {
   background: string;
   border: string;
   total: number;
-  rows: string[];
+  rows: ((border: string) => string)[];
 }): string {
   if (opts.rows.length === 0) return "";
   const more = opts.total - opts.rows.length;
   const rows = opts.rows
-    .map((cells, idx) => {
-      const border = idx === opts.rows.length - 1 ? "none" : "1px solid rgba(55,55,55,0.7)";
-      return cells.replace(/\{\{border\}\}/g, border);
-    })
+    .map((row, idx) => row(idx === opts.rows.length - 1 ? "none" : "1px solid rgba(55,55,55,0.7)"))
     .join("");
   return `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom:24px;">
                 <tr>
@@ -68,8 +65,8 @@ function renderBlock(opts: {
               </table>`;
 }
 
-const cell = (text: string, color: string, last = false) =>
-  `<td style="padding:11px ${last ? "0" : "16px"} 11px 0; color:${color}; font-size:14px; border-bottom:{{border}};">${escapeHtml(text)}</td>`;
+const cell = (border: string, text: string, color: string, last = false) =>
+  `<td style="padding:11px ${last ? "0" : "16px"} 11px 0; color:${color}; font-size:14px; border-bottom:${border};">${escapeHtml(text)}</td>`;
 
 export function renderDailySummaryHTML(opts: DailySummaryMail): string {
   const gymName = opts.gymName ?? "";
@@ -99,7 +96,7 @@ export function renderDailySummaryHTML(opts: DailySummaryMail): string {
       background: "#1c1608",
       border: "rgba(245,179,5,0.35)",
       total: tomorrow.total,
-      rows: tomorrow.rows.map((r) => `<tr>${cell(r.name, "#e5e7eb")}${cell(r.plan, "#9ca3af", true)}</tr>`),
+      rows: tomorrow.rows.map((r) => (b: string) => `<tr>${cell(b, r.name, "#e5e7eb")}${cell(b, r.plan, "#9ca3af", true)}</tr>`),
     }),
     EXPIRED_TODAY: renderBlock({
       heading: "Vencieron hoy",
@@ -107,7 +104,7 @@ export function renderDailySummaryHTML(opts: DailySummaryMail): string {
       background: "#180a0a",
       border: "rgba(239,68,68,0.32)",
       total: today.total,
-      rows: today.rows.map((r) => `<tr>${cell(r.name, "#e5e7eb")}${cell(r.plan, "#9ca3af", true)}</tr>`),
+      rows: today.rows.map((r) => (b: string) => `<tr>${cell(b, r.name, "#e5e7eb")}${cell(b, r.plan, "#9ca3af", true)}</tr>`),
     }),
     MAINTENANCES: renderBlock({
       heading: "Mantenciones próximas",
@@ -116,7 +113,8 @@ export function renderDailySummaryHTML(opts: DailySummaryMail): string {
       border: "rgba(59,130,246,0.32)",
       total: maint.total,
       rows: maint.rows.map(
-        (r) => `<tr>${cell(r.name, "#e5e7eb")}${cell(r.overdue ? `${r.date} · atrasada` : r.date, r.overdue ? "#fca5a5" : "#9ca3af", true)}</tr>`,
+        (r) => (b: string) =>
+          `<tr>${cell(b, r.name, "#e5e7eb")}${cell(b, r.overdue ? `${r.date} · atrasada` : r.date, r.overdue ? "#fca5a5" : "#9ca3af", true)}</tr>`,
       ),
     }),
     APP_BUTTON: appUrl
