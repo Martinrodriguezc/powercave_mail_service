@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { sendDailyAdminReportMail } from "../service/admin/admin_service";
 import { sendDailySalesReportMail } from "../service/sales/sales_service";
+import { sendDailySummaryMail, validateDailySummary } from "../service/dailySummary/dailySummary";
 import { requireApiKey } from "../middleware.ts/apiKeyAuth";
 import { respondIfDailyLimitReached } from "./limitResponse";
 import { resolveMailContext } from "../service/mailLog";
@@ -36,6 +37,25 @@ router.post("/send_daily_sales_report", requireApiKey, async (req, res) => {
 
         logger.error('Error sending daily sales report', error);
         res.status(500).json({ message: "Error sending daily sales report", error: error?.message });
+    }
+});
+
+router.post("/send_daily_summary", requireApiKey, async (req, res) => {
+    const problem = validateDailySummary(req.body);
+    if (problem) {
+        res.status(400).json({ success: false, message: problem });
+        return;
+    }
+    const ctx = resolveMailContext(req.body, 'daily_summary_backend');
+
+    try {
+        await sendDailySummaryMail(req.body, ctx);
+        res.status(200).json({ success: true });
+    } catch (error: any) {
+        if (respondIfDailyLimitReached(res, error)) return;
+
+        logger.error('Error sending daily summary', error);
+        res.status(502).json({ success: false, message: "Error sending daily summary", error: error?.message });
     }
 });
 

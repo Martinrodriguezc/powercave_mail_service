@@ -49,6 +49,7 @@ All routes are prefixed with `/mail`. Two auth strategies:
 | POST | `/mail/send_reminder` | API Key | Bulk plan expiry reminders + admin report |
 | POST | `/mail/send_discount_email` | None | Single or bulk discount/promo emails |
 | POST | `/mail/send_daily_admin_report` | API Key | Daily admin renewal summary |
+| POST | `/mail/send_daily_summary` | API Key | Daily summary for managers (sales, expirations, maintenances) |
 | POST | `/mail/send_daily_sales_report` | API Key | Daily sales summary |
 | POST | `/mail/send_password_reset` | API Key | Password reset link email |
 | POST | `/mail/send_platform_user_credentials` | API Key | New user credentials email |

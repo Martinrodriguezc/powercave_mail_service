@@ -11,6 +11,11 @@ export const dailyAdminReportTemplate = fs.readFileSync(
   "utf8",
 );
 
+export const dailySummaryTemplate = fs.readFileSync(
+  path.join(__dirname, "../html/daily_summary.html"),
+  "utf8",
+);
+
 export const dailySalesReportTemplate = fs.readFileSync(
   path.join(__dirname, "../html/daily_sales_report.html"),
   "utf8",

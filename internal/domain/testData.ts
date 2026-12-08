@@ -1,4 +1,5 @@
 import fs from "fs";
+import { sendDailySummaryMail } from "../service/dailySummary/dailySummary";
 import path from "path";
 import {
   sendBulkReminderMails,
@@ -187,6 +188,32 @@ export const TEST_MAILS: Record<string, TestMail> = {
                 },
               ]
             : [],
+        },
+        testContext(),
+      ),
+  },
+
+  daily_summary: {
+    label: "Resumen diario (managers)",
+    send: (ctx) =>
+      sendDailySummaryMail(
+        {
+          to: ctx.to,
+          subject: subject("Tu resumen de hoy"),
+          title: "Así cerró el día",
+          body: "Hola Camila,\n\nHoy vendiste $412.500. Mañana vencen 4 clientes y hoy vencieron 2. Tienes 1 mantenciones pendientes.\n\nRevisa el detalle en DashCore.",
+          gymName: gym(ctx),
+          logoUrl: logo(ctx),
+          appUrl: "https://app.dashcore.cl",
+          expiringTomorrow: ctx.full
+            ? { total: 4, rows: [{ name: "Camila Rojas", plan: "Mensual Full" }, { name: "Diego Muñoz", plan: "Trimestral" }] }
+            : { total: 0, rows: [] },
+          expiredToday: ctx.full
+            ? { total: 2, rows: [{ name: "Valentina Soto", plan: "Mensual" }] }
+            : { total: 0, rows: [] },
+          maintenances: ctx.full
+            ? { total: 1, rows: [{ name: "Trotadora 3", date: "2026-12-10", overdue: false }] }
+            : { total: 0, rows: [] },
         },
         testContext(),
       ),
