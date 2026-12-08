@@ -50,6 +50,7 @@ All routes are prefixed with `/mail`. Two auth strategies:
 | POST | `/mail/send_discount_email` | None | Single or bulk discount/promo emails |
 | POST | `/mail/send_daily_admin_report` | API Key | Daily admin renewal summary |
 | POST | `/mail/send_daily_summary` | API Key | Daily summary for managers (sales, expirations, maintenances) |
+| POST | `/mail/preview/daily_summary` | JWT (MANAGER/SUPERADMIN) | HTML real del Resumen diario con datos de ejemplo, para la vista previa del editor. No envía nada (`{ subject, title, body, logoUrl? }` → `{ subject, html }`) |
 | POST | `/mail/send_daily_sales_report` | API Key | Daily sales summary |
 | POST | `/mail/send_password_reset` | API Key | Password reset link email |
 | POST | `/mail/send_platform_user_credentials` | API Key | New user credentials email |
@@ -76,6 +77,8 @@ Each gym can attach its logo as an inline CID attachment (`internal/domain/logo.
 El logo de DashCore vive en `assets/`. El sufijo del archivo nombra el **fondo**, igual que en el frontend: `dashcore-logo.png` va sobre fondo oscuro (las 12 plantillas dark) y `dashcore-logo-light.png` sobre fondo claro (la nota de venta B2B). Se adjunta como CID desde `sendMail` solo si el HTML referencia `cid:dashcore_logo"` o `cid:dashcore_logo_light"` — la comilla de cierre importa, sin ella el primer CID matchea al segundo. El pie de todas las plantillas dice "© {{year}} DashCore", no el nombre del gimnasio. El naranjo de marca es `#f5b305` y los títulos usan `'Gemunu Libre'` con fallback a `'Segoe UI'`. **La webfont solo carga en Apple Mail / iOS Mail / Samsung Mail / Outlook Mac**: Gmail y Outlook eliminan el `<link>` externo y siempre ven el fallback. Es progressive enhancement asumido (decisión del usuario, ago-2026).
 
 Por eso **los tamaños de tipografía se eligen para el fallback, no para Gemunu**. Gemunu es condensada y tienta a subir el `font-size` para compensar, pero eso rompe el render de la mayoría: el `<h1>` a 32px/`letter-spacing:3px` partía el nombre del gimnasio en dos líneas de 74px de alto en Gmail. A 28px/`ls:2px` entra en una línea para un nombre de largo típico. Para medirlo: `node scripts/preview.mjs <template> "<nombre del gym>"`.
+
+**Excepción: `daily_summary.html` sigue el rediseño, no el estilo oscuro.** Es clara (fondo `#e4e7eb`, tarjeta blanca con radio 20), usa Red Hat Display/Text con fallback a `'Segoe UI'`, el ámbar `#dd920d` del rediseño y el logo `dashcore_logo_light` en el pie. Los colores viven en la constante `DS` de `internal/service/dailySummary/dailySummary.ts`, con los mismos nombres que `tokens.css` del frontend. `renderDailySummaryHTML` recibe dónde apuntan los logos: CID al enviar, URL y data URI en la vista previa.
 
 Para ver una plantilla en el navegador sin enviarla: `node scripts/preview.mjs <template>` → `scripts/preview.html`.
 

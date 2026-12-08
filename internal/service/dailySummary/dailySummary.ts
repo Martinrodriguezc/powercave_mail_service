@@ -1,6 +1,6 @@
 import { sendMail } from "..";
 import type { Mail } from "../../domain/mail";
-import { getLogoImgHtml } from "../../domain/logo";
+import { DASHCORE_LOGOS, getLogoCid } from "../../domain/logo";
 import { dailySummaryTemplate } from "../../domain/templates";
 import { escapeHtml } from "../../../utils/html";
 import type { MailContext } from "../mailLog";
@@ -20,6 +20,8 @@ export interface DailySummaryMail extends Mail {
   expiringTomorrow?: DetailList<{ name: string; plan: string }>;
   expiredToday?: DetailList<{ name: string; plan: string }>;
   maintenances?: DetailList<{ name: string; date: string; overdue: boolean }>;
+  /** Fecha local del resumen (YYYY-MM-DD). Sin ella, hoy en Santiago. */
+  date?: string | null;
 }
 
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
@@ -41,41 +43,91 @@ const rowsOf = <T>(list?: DetailList<T>): { rows: T[]; total: number } => {
   return { rows, total };
 };
 
+// Colores del tema claro del rediseño (tokens.css). El correo no lee CSS
+// variables: van fijos aquí, con el mismo nombre que en el front.
+const DS = {
+  text: "#0e1015",
+  text2: "#464c5a",
+  text3: "#767d8d",
+  line: "#eceef2",
+  surface: "#f6f7f9",
+  accent: "#dd920d",
+  onAccent: "#0e1015",
+  warn: "#b87607",
+  bad: "#d33a47",
+  info: "#3f6fc8",
+} as const;
+
+const FONT_TITLE = "'Red Hat Display','Segoe UI',Helvetica,Arial,sans-serif";
+
+/**
+ * Un bloque de detalle como RowList del rediseño: punto de color con el
+ * título y el total (Badge), y filas con el nombre a la izquierda y el
+ * detalle a la derecha.
+ */
 function renderBlock(opts: {
   heading: string;
-  color: string;
-  background: string;
-  border: string;
+  dot: string;
   total: number;
-  rows: ((border: string) => string)[];
+  rows: { left: string; right: string; rightColor?: string }[];
 }): string {
   if (opts.rows.length === 0) return "";
   const more = opts.total - opts.rows.length;
   const rows = opts.rows
-    .map((row, idx) => row(idx === opts.rows.length - 1 ? "none" : "1px solid rgba(55,55,55,0.7)"))
+    .map(
+      (row, i) => `<tr>
+          <td style="padding:11px 0; font-size:14px; font-weight:600; color:${DS.text}; border-top:${i === 0 ? "none" : `1px solid ${DS.line}`};">${escapeHtml(row.left)}</td>
+          <td align="right" style="padding:11px 0 11px 12px; font-size:13px; color:${row.rightColor ?? DS.text3}; border-top:${i === 0 ? "none" : `1px solid ${DS.line}`}; white-space:nowrap;">${escapeHtml(row.right)}</td>
+        </tr>`,
+    )
     .join("");
-  return `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom:24px;">
-                <tr>
-                  <td style="background-color:${opts.background}; border:1px solid ${opts.border}; border-radius:8px; padding:22px 26px;">
-                    <p style="margin:0 0 16px; font-size:11px; font-weight:700; color:${opts.color}; letter-spacing:2px; text-transform:uppercase;">&#9679;&nbsp; ${escapeHtml(opts.heading)} (${opts.total})</p>
-                    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${rows}</table>
-                    ${more > 0 ? `<p style="margin:12px 0 0; font-size:13px; color:#9ca3af;">y ${more} más</p>` : ""}
-                  </td>
-                </tr>
-              </table>`;
+  return `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin:0 0 14px; background-color:${DS.surface}; border:1px solid ${DS.line}; border-radius:14px;">
+      <tr>
+        <td style="padding:16px 20px 6px;">
+          <p style="margin:0 0 4px; font-size:13px; font-weight:700; color:${DS.text};"><span style="color:${opts.dot}; font-size:12px;">&#9679;</span>&nbsp; ${escapeHtml(opts.heading)} <span style="color:${DS.text3}; font-weight:600;">· ${opts.total}</span></p>
+          <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:collapse;">${rows}</table>
+          ${more > 0 ? `<p style="margin:2px 0 12px; font-size:12px; color:${DS.text3};">y ${more} más en DashCore</p>` : `<div style="height:8px; line-height:8px;">&nbsp;</div>`}
+        </td>
+      </tr>
+    </table>`;
 }
 
-const cell = (border: string, text: string, color: string, last = false) =>
-  `<td style="padding:11px ${last ? "0" : "16px"} 11px 0; color:${color}; font-size:14px; border-bottom:${border};">${escapeHtml(text)}</td>`;
+/** Dónde apuntan las imágenes: CID adjunto al enviar, URL o data URI en la vista previa. */
+export interface DailySummaryAssets {
+  gymLogoSrc: string | null;
+  dashcoreLogoSrc: string;
+}
 
-export function renderDailySummaryHTML(opts: DailySummaryMail): string {
+const mailAssets = (opts: DailySummaryMail): DailySummaryAssets => ({
+  gymLogoSrc:
+    typeof opts.logoUrl === "string" && opts.logoUrl.trim() !== ""
+      ? `cid:${getLogoCid(opts.gymName)}`
+      : null,
+  // Variante para fondo claro: el pie va sobre el gris del rediseño.
+  dashcoreLogoSrc: "cid:dashcore_logo_light",
+});
+
+const longDate = (iso?: string | null): string => {
+  const date = iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date();
+  const text = new Intl.DateTimeFormat("es-CL", {
+    timeZone: iso ? "UTC" : "America/Santiago",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(date);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+export function renderDailySummaryHTML(
+  opts: DailySummaryMail,
+  assets: DailySummaryAssets = mailAssets(opts),
+): string {
   const gymName = opts.gymName ?? "";
-  const body = String(opts.body)
-    .split(/\r?\n/)
-    .map((line) =>
-      line.trim() === ""
-        ? `<p style="margin:0 0 12px; line-height:1.2;">&nbsp;</p>`
-        : `<p style="color:#d1d5db; font-size:15px; line-height:1.8; margin:0 0 12px;">${escapeHtml(line)}</p>`,
+  const lines = String(opts.body).split(/\r?\n/).filter((line) => line.trim() !== "");
+  const body = lines
+    .map(
+      (line) =>
+        `<p style="margin:0 0 12px; font-size:15px; line-height:1.6; color:${DS.text2};">${escapeHtml(line)}</p>`,
     )
     .join("");
 
@@ -85,40 +137,40 @@ export function renderDailySummaryHTML(opts: DailySummaryMail): string {
   const appUrl = typeof opts.appUrl === "string" && /^https?:\/\//i.test(opts.appUrl) ? opts.appUrl : null;
 
   const replacements: Record<string, string> = {
-    logoImg: getLogoImgHtml(opts.logoUrl, opts.gymName),
     gymName: escapeHtml(gymName),
     title: escapeHtml(opts.title),
     year: String(new Date().getFullYear()),
+    DATE: escapeHtml(longDate(opts.date)),
+    PREHEADER: escapeHtml(lines.slice(1, 2).join(" ") || opts.title),
     BODY: body,
+    GYM_LOGO: assets.gymLogoSrc
+      ? `<td valign="middle" style="padding-right:12px; line-height:0;"><img src="${escapeHtml(assets.gymLogoSrc)}" alt="" width="40" height="40" border="0" style="display:block; width:40px; height:40px; border-radius:12px; object-fit:cover; outline:none;"></td>`
+      : "",
+    DASHCORE_LOGO: escapeHtml(assets.dashcoreLogoSrc),
     EXPIRING_TOMORROW: renderBlock({
       heading: "Vencen mañana",
-      color: "#f5b305",
-      background: "#1c1608",
-      border: "rgba(245,179,5,0.35)",
+      dot: DS.warn,
       total: tomorrow.total,
-      rows: tomorrow.rows.map((r) => (b: string) => `<tr>${cell(b, r.name, "#e5e7eb")}${cell(b, r.plan, "#9ca3af", true)}</tr>`),
+      rows: tomorrow.rows.map((r) => ({ left: r.name, right: r.plan })),
     }),
     EXPIRED_TODAY: renderBlock({
       heading: "Vencieron hoy",
-      color: "#fca5a5",
-      background: "#180a0a",
-      border: "rgba(239,68,68,0.32)",
+      dot: DS.bad,
       total: today.total,
-      rows: today.rows.map((r) => (b: string) => `<tr>${cell(b, r.name, "#e5e7eb")}${cell(b, r.plan, "#9ca3af", true)}</tr>`),
+      rows: today.rows.map((r) => ({ left: r.name, right: r.plan })),
     }),
     MAINTENANCES: renderBlock({
       heading: "Mantenciones próximas",
-      color: "#93c5fd",
-      background: "#0a1220",
-      border: "rgba(59,130,246,0.32)",
+      dot: DS.info,
       total: maint.total,
-      rows: maint.rows.map(
-        (r) => (b: string) =>
-          `<tr>${cell(b, r.name, "#e5e7eb")}${cell(b, r.overdue ? `${r.date} · atrasada` : r.date, r.overdue ? "#fca5a5" : "#9ca3af", true)}</tr>`,
-      ),
+      rows: maint.rows.map((r) => ({
+        left: r.name,
+        right: r.overdue ? `${r.date} · atrasada` : r.date,
+        ...(r.overdue && { rightColor: DS.bad }),
+      })),
     }),
     APP_BUTTON: appUrl
-      ? `<table cellpadding="0" cellspacing="0" role="presentation" align="center" style="margin:8px auto 0;"><tr><td style="background-color:#f5b305; border-radius:8px;"><a href="${escapeHtml(appUrl)}" style="display:inline-block; padding:12px 28px; color:#0f0f0f; font-size:14px; font-weight:700; text-decoration:none;">Abrir DashCore</a></td></tr></table>`
+      ? `<table cellpadding="0" cellspacing="0" role="presentation"><tr><td style="background-color:${DS.accent}; border-radius:12px;"><a href="${escapeHtml(appUrl)}" style="display:inline-block; padding:12px 24px; font-family:${FONT_TITLE}; font-size:14px; font-weight:700; color:${DS.onAccent}; text-decoration:none;">Abrir DashCore</a></td></tr></table>`
       : "",
   };
 
@@ -142,3 +194,75 @@ export const sendDailySummaryMail = async (opts: DailySummaryMail, ctx: MailCont
     { log: { context: ctx, mailType: "daily_summary" } },
   );
 };
+
+// Datos de ejemplo de la vista previa: los mismos que muestra el front (demo `M1`).
+const PREVIEW_VARIABLES = (gymName: string): Record<string, string> => ({
+  nombre: "Camila",
+  gimnasio: gymName,
+  ventas_hoy: "$412.500",
+  por_vencer: "4",
+  vencidos: "2",
+  mantenciones: "3",
+});
+
+export interface DailySummaryPreviewInput {
+  subject: string;
+  title: string;
+  body: string;
+  gymName: string;
+  logoUrl?: string | null;
+}
+
+/**
+ * El correo tal cual se enviaría, con datos de ejemplo. Las imágenes van
+ * visibles (URL del logo y data URI de DashCore) porque no hay adjuntos.
+ */
+export function renderDailySummaryPreview(input: DailySummaryPreviewInput): {
+  subject: string;
+  html: string;
+} {
+  const vars = PREVIEW_VARIABLES(input.gymName);
+  const fill = (text: string) =>
+    text.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match);
+  const logo =
+    typeof input.logoUrl === "string" && /^https?:\/\//i.test(input.logoUrl.trim())
+      ? input.logoUrl.trim()
+      : null;
+  const dashcore = DASHCORE_LOGOS.find((l) => l.cid === "dashcore_logo_light")!;
+  const html = renderDailySummaryHTML(
+    {
+      to: "preview@dashcore.cl",
+      subject: fill(input.subject),
+      title: fill(input.title),
+      body: fill(input.body),
+      gymName: input.gymName,
+      logoUrl: logo,
+      appUrl: "https://app.dashcore.cl",
+      expiringTomorrow: {
+        total: 4,
+        rows: [
+          { name: "Benjamín Soto", plan: "Mensual Full" },
+          { name: "Josefa Fuentes", plan: "Trimestral" },
+          { name: "Diego Rojas", plan: "Mensual Estudiante" },
+        ],
+      },
+      expiredToday: {
+        total: 2,
+        rows: [
+          { name: "Valentina Díaz", plan: "Semanal" },
+          { name: "Tomás Muñoz", plan: "Mensual Full" },
+        ],
+      },
+      maintenances: {
+        total: 3,
+        rows: [
+          { name: "Trotadora Life Fitness", date: "2026-12-04", overdue: true },
+          { name: "Bicicleta Spinning 3", date: "2026-12-10", overdue: false },
+          { name: "Prensa de piernas", date: "2026-12-12", overdue: false },
+        ],
+      },
+    },
+    { gymLogoSrc: logo, dashcoreLogoSrc: `data:image/png;base64,${dashcore.base64}` },
+  );
+  return { subject: fill(input.subject), html };
+}

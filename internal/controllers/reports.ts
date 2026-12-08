@@ -1,7 +1,13 @@
 import { Router } from "express";
 import { sendDailyAdminReportMail } from "../service/admin/admin_service";
 import { sendDailySalesReportMail } from "../service/sales/sales_service";
-import { sendDailySummaryMail, validateDailySummary } from "../service/dailySummary/dailySummary";
+import {
+  renderDailySummaryPreview,
+  sendDailySummaryMail,
+  validateDailySummary,
+} from "../service/dailySummary/dailySummary";
+import { AuthenticatedRequest, requireAuth } from "../middleware.ts/auth";
+import { requireMailServiceAccess } from "../middleware.ts/mail";
 import { requireApiKey } from "../middleware.ts/apiKeyAuth";
 import { respondIfDailyLimitReached } from "./limitResponse";
 import { resolveMailContext } from "../service/mailLog";
@@ -58,5 +64,41 @@ router.post("/send_daily_summary", requireApiKey, async (req, res) => {
         res.status(502).json({ success: false, message: "Error sending daily summary", error: error?.message });
     }
 });
+
+// Topes del backend (PATCH /v1/gym/daily-summary): la vista previa no acepta más.
+const PREVIEW_LIMITS = { subject: 150, title: 120, body: 2000 } as const;
+
+/**
+ * Vista previa del Resumen diario para el editor de Configuración: la misma
+ * plantilla del envío, con datos de ejemplo. No envía nada. El nombre del
+ * gimnasio sale del token; el logo, del body (solo http/https).
+ */
+router.post(
+  "/preview/daily_summary",
+  requireAuth,
+  requireMailServiceAccess,
+  (req: AuthenticatedRequest, res) => {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    for (const field of ["subject", "title", "body"] as const) {
+      const value = b[field];
+      if (typeof value !== "string" || value.trim() === "")
+        return res.status(400).json({ message: `${field} is required` });
+      if (value.length > PREVIEW_LIMITS[field])
+        return res.status(400).json({
+          message: `${field} must be at most ${PREVIEW_LIMITS[field]} characters`,
+        });
+    }
+    if (b.logoUrl != null && (typeof b.logoUrl !== "string" || !/^https?:\/\//i.test(b.logoUrl)))
+      return res.status(400).json({ message: "logoUrl must be an http(s) URL" });
+    const preview = renderDailySummaryPreview({
+      subject: b.subject as string,
+      title: b.title as string,
+      body: b.body as string,
+      gymName: req.user?.gymName || "Tu gimnasio",
+      logoUrl: (b.logoUrl as string | undefined) ?? null,
+    });
+    return res.status(200).json(preview);
+  },
+);
 
 export default router;
