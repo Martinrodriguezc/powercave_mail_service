@@ -3,6 +3,7 @@ import type { Mail } from "../../domain/mail";
 import { DASHCORE_LOGOS, getLogoCid } from "../../domain/logo";
 import { dailySummaryTemplate } from "../../domain/templates";
 import { escapeHtml } from "../../../utils/html";
+import { gymFormat, type GymFormat } from "../../domain/format";
 import type { MailContext } from "../mailLog";
 
 export const DAILY_SUMMARY_SUBJECT_MAX = 200;
@@ -20,8 +21,10 @@ export interface DailySummaryMail extends Mail {
   expiringTomorrow?: DetailList<{ name: string; plan: string }>;
   expiredToday?: DetailList<{ name: string; plan: string }>;
   maintenances?: DetailList<{ name: string; date: string; overdue: boolean }>;
-  /** Fecha local del resumen (YYYY-MM-DD). Sin ella, hoy en Santiago. */
+  /** Fecha local del resumen (YYYY-MM-DD). Sin ella, hoy en la zona del gimnasio. */
   date?: string | null;
+  locale?: string | null;
+  gymTimezone?: string | null;
 }
 
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
@@ -107,10 +110,10 @@ const mailAssets = (opts: DailySummaryMail): DailySummaryAssets => ({
   dashcoreLogoSrc: "cid:dashcore_logo_light",
 });
 
-const longDate = (iso?: string | null): string => {
+const longDate = (iso: string | null | undefined, fmt: GymFormat): string => {
   const date = iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date();
-  const text = new Intl.DateTimeFormat("es-CL", {
-    timeZone: iso ? "UTC" : "America/Santiago",
+  const text = new Intl.DateTimeFormat(fmt.locale, {
+    timeZone: iso ? "UTC" : fmt.timeZone,
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -140,7 +143,7 @@ export function renderDailySummaryHTML(
     gymName: escapeHtml(gymName),
     title: escapeHtml(opts.title),
     year: String(new Date().getFullYear()),
-    DATE: escapeHtml(longDate(opts.date)),
+    DATE: escapeHtml(longDate(opts.date, gymFormat(opts))),
     PREHEADER: escapeHtml(lines.slice(1, 2).join(" ") || opts.title),
     BODY: body,
     GYM_LOGO: assets.gymLogoSrc

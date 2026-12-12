@@ -27,6 +27,12 @@ describe("resumen diario sin datos del gimnasio", () => {
     t.assert.snapshot(renderDailySummaryHTML(summary(), ASSETS));
   });
 
+  // Los idiomas regionales en español escriben igual esta fecha: en-US prueba que se usa el del payload.
+  test("la fecha sale en el idioma regional del gimnasio", () => {
+    const html = renderDailySummaryHTML(summary({ date: "2026-12-12", locale: "en-US" }), ASSETS);
+    assert.match(html, />Saturday, December 12</);
+  });
+
   test("un payload viejo, sin moneda ni idioma, es válido", () => {
     assert.equal(validateDailySummary(summary()), null);
   });

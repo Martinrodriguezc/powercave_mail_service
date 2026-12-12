@@ -4,7 +4,7 @@ import { requireApiKey } from "../middleware.ts/apiKeyAuth";
 import { respondIfDailyLimitReached } from "./limitResponse";
 import { resolveMailContext } from "../service/mailLog";
 import { createServiceLogger } from "../../utils/logger";
-import { formatDateTime } from "../domain/format";
+import { formatDateTime, gymFormat } from "../domain/format";
 import {
   LowStockAlertItem,
   LowStockItemKind,
@@ -190,7 +190,7 @@ router.post("/send_low_stock_alert", requireApiKey, async (req, res) => {
   const inventoryItems = items.filter((it) => it.kind === "inventory");
 
   // generatedAt se computa en el controller: no llega del backend.
-  const generatedAt = formatDateTime(new Date());
+  const generatedAt = formatDateTime(new Date(), gymFormat(req.body));
 
   const finalSubject =
     subject && subject.trim() !== ""

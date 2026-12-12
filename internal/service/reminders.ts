@@ -1,6 +1,6 @@
 import { ReminderMail, ReminderReportResult } from "../domain/mail";
 import { getLogoImgHtml } from "../domain/logo";
-import { formatDateTime, formatLongDate } from "../domain/format";
+import { DEFAULT_FORMAT, formatDateTime, formatLongDate, type GymFormat } from "../domain/format";
 import { reminderReportTemplate, reminderTemplate } from "../domain/templates";
 import { createServiceLogger } from "../../utils/logger";
 import { prisma } from "./db";
@@ -175,9 +175,10 @@ export async function sendReminderReportEmail(
   ctx: MailContext,
   gymName?: string,
   logoUrl?: string | null,
+  fmt: GymFormat = DEFAULT_FORMAT,
 ): Promise<{ sent: number }> {
   let sent = 0;
-  const fecha = formatLongDate(new Date());
+  const fecha = formatLongDate(new Date(), fmt);
 
   const subject = `[Gym Report] Estado de Recordatorios Diarios - ${fecha}`;
   const html = generateReminderReportHTML(
@@ -225,6 +226,7 @@ export async function sendReminderReportEmail(
 export const sendBulkReminderMails = async (
   reminders: ReminderMail[],
   ctx: MailContext,
+  fmt: GymFormat = DEFAULT_FORMAT,
 ): Promise<{
   successful: number;
   failed: { email: string; error: string }[];
@@ -252,7 +254,7 @@ export const sendBulkReminderMails = async (
     } catch (error: any) {
       if (error instanceof RecentEmailSentError) {
         const lastSentDate = error.lastSentAt
-          ? formatDateTime(new Date(error.lastSentAt))
+          ? formatDateTime(new Date(error.lastSentAt), fmt)
           : "fecha desconocida";
         const reason = `Ya se envió un correo de recordatorio en las últimas 48 horas (último envío: ${lastSentDate})`;
         reporte_final.push({

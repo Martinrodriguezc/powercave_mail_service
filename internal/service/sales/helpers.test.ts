@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import assert from "node:assert/strict";
 
 import type { DailySalesReportMail } from "../../domain/mail";
 import { renderDailySalesReportHTML } from "./helpers";
@@ -28,4 +29,18 @@ export const salesReport = (extra: Partial<DailySalesReportMail> = {}): DailySal
 test("reporte diario de ventas sin moneda (CLP de hoy)", (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-12T15:30:00Z") });
   t.assert.snapshot(renderDailySalesReportHTML(salesReport()));
+});
+
+test("reporte diario de ventas de un gimnasio mexicano", () => {
+  const html = renderDailySalesReportHTML(
+    salesReport({
+      currency: "MXN",
+      locale: "es-MX",
+      totalRevenue: 1250.5,
+      planSales: { sales: [{ clientName: "Ana", planName: "Mensual", amount: 1250.5, time: "09:15" }], totalAmount: 1250.5 },
+      foodSales: { sales: [], totalAmount: 0 },
+    }),
+  );
+  assert.equal(html.match(/\$1,250\.50/g)?.length, 3);
+  assert.doesNotMatch(html, /\$1\.250,5/);
 });

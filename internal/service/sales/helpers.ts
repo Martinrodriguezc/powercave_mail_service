@@ -1,22 +1,20 @@
 import { DailySalesReportMail } from "../../domain/mail";
 import { getLogoImgHtml } from "../../domain/logo";
 import { dailySalesReportTemplate } from "../../domain/templates";
-
-function formatCurrency(amount: number): string {
-  return `$${amount.toLocaleString("es-CL")}`;
-}
+import { formatMoney, gymFormat, type GymFormat } from "../../domain/format";
 
 function renderSaleRow(
   clientName: string,
   itemName: string,
   amount: number,
   time: string,
+  fmt: GymFormat,
 ): string {
   return `
                       <tr>
                         <td style="padding:10px 8px; border-bottom:1px solid #1e1e1e; color:#d1d5db; background-color:#0f0f0f;">${clientName}</td>
                         <td style="padding:10px 8px; border-bottom:1px solid #1e1e1e; color:#d1d5db; background-color:#0f0f0f;">${itemName}</td>
-                        <td style="padding:10px 8px; border-bottom:1px solid #1e1e1e; text-align:right; font-weight:600; color:#ffffff; background-color:#0f0f0f;">${formatCurrency(amount)}</td>
+                        <td style="padding:10px 8px; border-bottom:1px solid #1e1e1e; text-align:right; font-weight:600; color:#ffffff; background-color:#0f0f0f;">${formatMoney(amount, fmt)}</td>
                         <td style="padding:10px 8px; border-bottom:1px solid #1e1e1e; text-align:center; color:#6b7280; background-color:#0f0f0f;">${time}</td>
                       </tr>`;
 }
@@ -32,6 +30,7 @@ interface SalesSectionConfig {
   columnHeader: string;
   itemNameKey: string;
   emptyMessage: string;
+  fmt: GymFormat;
 }
 
 function renderSalesSection(config: SalesSectionConfig): string {
@@ -46,6 +45,7 @@ function renderSalesSection(config: SalesSectionConfig): string {
         sale[config.itemNameKey],
         sale.amount,
         sale.time,
+        config.fmt,
       ),
     )
     .join("");
@@ -66,7 +66,7 @@ function renderSalesSection(config: SalesSectionConfig): string {
                   <tfoot>
                     <tr style="background-color:#131313; border-top:2px solid #2a2a2a;">
                       <td colspan="2" align="right" style="padding:12px 8px; font-weight:bold; color:#f5b305; font-size:15px;">Total:</td>
-                      <td align="right" style="padding:12px 8px; font-weight:bold; color:#ffffff; font-size:15px;">${formatCurrency(config.totalAmount)}</td>
+                      <td align="right" style="padding:12px 8px; font-weight:bold; color:#ffffff; font-size:15px;">${formatMoney(config.totalAmount, config.fmt)}</td>
                       <td style="padding:12px 8px;"></td>
                     </tr>
                   </tfoot>
@@ -76,6 +76,7 @@ function renderSalesSection(config: SalesSectionConfig): string {
 
 export function renderDailySalesReportHTML(opts: DailySalesReportMail): string {
   let html = dailySalesReportTemplate;
+  const fmt = gymFormat(opts);
 
   html = html.replace(
     "{{planSalesSection}}",
@@ -85,6 +86,7 @@ export function renderDailySalesReportHTML(opts: DailySalesReportMail): string {
       columnHeader: "Plan",
       itemNameKey: "planName",
       emptyMessage: "No se registraron ventas de planes hoy.",
+      fmt,
     }),
   );
   html = html.replace(
@@ -95,6 +97,7 @@ export function renderDailySalesReportHTML(opts: DailySalesReportMail): string {
       columnHeader: "Producto",
       itemNameKey: "foodName",
       emptyMessage: "No se registraron ventas de alimentos hoy.",
+      fmt,
     }),
   );
   html = html.replace(
@@ -105,6 +108,7 @@ export function renderDailySalesReportHTML(opts: DailySalesReportMail): string {
       columnHeader: "Producto",
       itemNameKey: "productName",
       emptyMessage: "No se registraron ventas de productos hoy.",
+      fmt,
     }),
   );
 
@@ -114,7 +118,7 @@ export function renderDailySalesReportHTML(opts: DailySalesReportMail): string {
   );
   html = html.replace("{{reportDate}}", opts.reportDate || "");
   html = html.replace(/\{\{gymName\}\}/g, opts.gymName || "");
-  html = html.replace("{{totalRevenue}}", formatCurrency(opts.totalRevenue));
+  html = html.replace("{{totalRevenue}}", formatMoney(opts.totalRevenue, fmt));
   html = html.replace("{{year}}", new Date().getFullYear().toString());
 
   return html;

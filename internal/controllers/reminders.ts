@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { sendBulkReminderMails, sendReminderReportEmail } from "../service";
 import { resolveMailContext } from "../service/mailLog";
+import { gymFormat } from "../domain/format";
 import { requireApiKey } from "../middleware.ts/apiKeyAuth";
 import { respondIfDailyLimitReached } from "./limitResponse";
 import { createServiceLogger } from "../../utils/logger";
@@ -55,7 +56,7 @@ router.post("/send_reminder", requireApiKey, async (req, res) => {
             ...(logoUrl != null && { logoUrl }),
         }));
 
-        const result = await sendBulkReminderMails(reminderMails, ctx);
+        const result = await sendBulkReminderMails(reminderMails, ctx, gymFormat(req.body));
 
         await new Promise(resolve => setTimeout(resolve, 2000));
 
@@ -64,7 +65,7 @@ router.post("/send_reminder", requireApiKey, async (req, res) => {
             successful: result.successful,
             failed: result.failed.length
         });
-        await sendReminderReportEmail(result.reporte_final, reportRecipients, ctx, gymName, logoUrl);
+        await sendReminderReportEmail(result.reporte_final, reportRecipients, ctx, gymName, logoUrl, gymFormat(req.body));
 
         res.status(200).json({
             message: "Reminders processed successfully",

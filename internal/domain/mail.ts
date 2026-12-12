@@ -34,6 +34,8 @@ export interface AdminRenewalReportMail extends Mail {
 
 export interface DailySalesReportMail extends Mail {
   reportDate: string;
+  currency?: string | null;
+  locale?: string | null;
   gymName?: string;
   logoUrl?: string | null;
   totalRevenue: number;
