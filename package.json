@@ -8,6 +8,7 @@
   "main": "cmd/main.js",
   "scripts": {
     "build": "tsc",
+    "test": "node --import tsx --test \"internal/**/*.test.ts\"",
     "start": "ts-node cmd/main.ts",
     "postinstall": "prisma generate",
     "start:migrate": "npm run migrate:deploy && npm start",

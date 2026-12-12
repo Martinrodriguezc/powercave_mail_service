@@ -4,6 +4,7 @@ import { requireApiKey } from "../middleware.ts/apiKeyAuth";
 import { respondIfDailyLimitReached } from "./limitResponse";
 import { resolveMailContext } from "../service/mailLog";
 import { createServiceLogger } from "../../utils/logger";
+import { formatDateTime } from "../domain/format";
 import {
   LowStockAlertItem,
   LowStockItemKind,
@@ -188,17 +189,8 @@ router.post("/send_low_stock_alert", requireApiKey, async (req, res) => {
   const materialItems = items.filter((it) => it.kind === "material");
   const inventoryItems = items.filter((it) => it.kind === "inventory");
 
-  // generatedAt se computa en el controller (no llega del backend), usando
-  // el mismo locale/timezone que el resto del servicio.
-  const generatedAt = new Date().toLocaleString("es-CL", {
-    timeZone: "America/Santiago",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+  // generatedAt se computa en el controller: no llega del backend.
+  const generatedAt = formatDateTime(new Date());
 
   const finalSubject =
     subject && subject.trim() !== ""

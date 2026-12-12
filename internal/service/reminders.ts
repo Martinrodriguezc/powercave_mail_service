@@ -1,5 +1,6 @@
 import { ReminderMail, ReminderReportResult } from "../domain/mail";
 import { getLogoImgHtml } from "../domain/logo";
+import { formatDateTime, formatLongDate } from "../domain/format";
 import { reminderReportTemplate, reminderTemplate } from "../domain/templates";
 import { createServiceLogger } from "../../utils/logger";
 import { prisma } from "./db";
@@ -176,12 +177,7 @@ export async function sendReminderReportEmail(
   logoUrl?: string | null,
 ): Promise<{ sent: number }> {
   let sent = 0;
-  const fecha = new Date().toLocaleDateString("es-CL", {
-    timeZone: "America/Santiago",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const fecha = formatLongDate(new Date());
 
   const subject = `[Gym Report] Estado de Recordatorios Diarios - ${fecha}`;
   const html = generateReminderReportHTML(
@@ -256,15 +252,7 @@ export const sendBulkReminderMails = async (
     } catch (error: any) {
       if (error instanceof RecentEmailSentError) {
         const lastSentDate = error.lastSentAt
-          ? new Date(error.lastSentAt).toLocaleString("es-CL", {
-              timeZone: "America/Santiago",
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: false,
-            })
+          ? formatDateTime(new Date(error.lastSentAt))
           : "fecha desconocida";
         const reason = `Ya se envió un correo de recordatorio en las últimas 48 horas (último envío: ${lastSentDate})`;
         reporte_final.push({
