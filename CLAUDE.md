@@ -16,9 +16,12 @@ npm run build        # TypeScript compile to dist/
 npm run prisma:migrate  # Create/apply migrations (dev)
 npm run migrate:deploy  # Apply migrations (production)
 npm run prisma:studio   # Open Prisma Studio DB browser
+npm test             # node:test con tsx (internal/**/*.test.ts), con snapshots del HTML
 ```
 
-There are no tests or linting configured in this project.
+No hay linting. Los tests usan `node:test` sin dependencias nuevas. Un snapshot (`*.test.ts.snapshot`) fija el HTML de hoy: si cambia sin querer es un bug, y se regenera a propósito con `node --import tsx --test --test-update-snapshots "internal/**/*.test.ts"`.
+
+**Multi-país:** los montos y las fechas que arma este servicio salen de `currency`, `locale` y `gymTimezone` del body, que el backend manda con el contexto del gimnasio. Se leen con `gymFormat` y se formatean con `formatMoney`, `formatLongDate` y `formatDateTime` (`internal/domain/format.ts`). Sin esos campos, todo queda en CLP, es-CL y Santiago.
 
 ## Architecture
 
