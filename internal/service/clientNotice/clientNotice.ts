@@ -52,13 +52,16 @@ export interface ClientNotice {
   body: string;
   publicId?: string | null;
   clientName?: string | null;
-  /** Datos de los avisos del plan (por vencer y vencido) con el diseño nuevo. Sin ellos va la plantilla anterior. */
+  /** Datos del diseño nuevo (los tres avisos). Sin ellos va la plantilla anterior. */
   greetingName?: string | null;
   planName?: string | null;
   /** Último día del plan (YYYY-MM-DD local del gimnasio). */
   endDate?: string | null;
   price?: number | null;
   daysLeft?: number | null;
+  /** Te extrañamos: última visita (YYYY-MM-DD local, null si nunca vino) y días sin venir. */
+  lastVisit?: string | null;
+  daysAway?: number | null;
 }
 
 export interface ClientNoticeRequest {
@@ -163,33 +166,47 @@ const longDay = (iso: string, locale: string): string => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-type PlanNoticeKind = Extract<ClientNoticeKind, "expiring" | "expired">;
-const REDESIGNED: readonly ClientNoticeKind[] = ["expiring", "expired"];
+const REDESIGNED: readonly ClientNoticeKind[] = ["expiring", "expired", "inactive"];
 
-/** Lo que cambia entre los avisos del plan: el resto del correo es el mismo. */
+/** Lo que cambia entre los avisos: el resto del correo es el mismo. `n` son los días del aviso. */
 const PLAN_COPY: Record<
-  PlanNoticeKind,
-  { preheader: string; dateCaption: string; highlight: (left: number | null) => string; footer: (gym: string, left: number | null) => string }
+  ClientNoticeKind,
+  {
+    preheader: (gym: string) => string;
+    dateCaption: string;
+    highlight: (n: number | null) => string;
+    footer: (gym: string, n: number | null) => string;
+  }
 > = {
   expiring: {
-    preheader: "Renuévalo desde la App DashCore y sigue reservando tus clases sin cortar la racha.",
+    preheader: () => "Renuévalo desde la App DashCore y sigue reservando tus clases sin cortar la racha.",
     dateCaption: "Último día de tu plan",
-    highlight: (left) => (left ? days(left) : ""),
-    footer: (gym, left) =>
-      left ? `Te escribimos porque tu plan en ${gym} vence en ${days(left)}.` : `Te escribimos porque tu plan en ${gym} está por vencer.`,
+    highlight: (n) => (n ? days(n) : ""),
+    footer: (gym, n) =>
+      n ? `Te escribimos porque tu plan en ${gym} vence en ${days(n)}.` : `Te escribimos porque tu plan en ${gym} está por vencer.`,
   },
   // Sale el día después del último día del plan, que todavía da acceso.
   expired: {
-    preheader: "Tu plan venció ayer. Renuévalo desde la App DashCore y vuelve cuando quieras.",
+    preheader: () => "Tu plan venció ayer. Renuévalo desde la App DashCore y vuelve cuando quieras.",
     dateCaption: "Último día de tu plan",
     highlight: () => "ayer",
     footer: (gym) => `Te escribimos porque tu plan en ${gym} venció ayer.`,
   },
+  // Texto neutro: hay gimnasios sin clases, donde el socio solo entra con su QR.
+  inactive: {
+    preheader: (gym) => `Tu plan sigue activo. Te esperamos en ${gym}.`,
+    dateCaption: "Tu plan sigue activo hasta este día",
+    highlight: (n) => (n ? days(n) : ""),
+    footer: (gym, n) =>
+      n
+        ? `Te escribimos porque llevas ${days(n)} sin ir a ${gym} y tu plan sigue activo.`
+        : `Te escribimos porque tu plan en ${gym} sigue activo.`,
+  },
 };
 
 /**
- * Avisos del plan (por vencer y vencido) con el diseño del demo
- * (`correos/avisos/por-vencer.html` y `vencido.html`).
+ * Avisos a clientes (por vencer, vencido y te extrañamos) con el diseño del demo
+ * (`correos/avisos/por-vencer.html`, `vencido.html` y `extranamos.html`).
  * Sin botón ni links a las tiendas por ahora: no hay una página que abra la App.
  */
 export function renderPlanNoticeHTML(
@@ -197,18 +214,21 @@ export function renderPlanNoticeHTML(
   request: Omit<ClientNoticeRequest, "notices">,
   assets: RedesignAssets = MAIL_ASSETS,
 ): string {
-  const copy = PLAN_COPY[request.kind === "expired" ? "expired" : "expiring"];
+  const copy = PLAN_COPY[request.kind] ?? PLAN_COPY.expiring;
   const fmt = gymFormat(request);
   const locale = fmt.locale.toLowerCase().startsWith("es") ? fmt.locale : "es";
   const gymName = isText(request.gymName) ? request.gymName.trim() : "tu gimnasio";
-  const left = typeof notice.daysLeft === "number" && Number.isInteger(notice.daysLeft) && notice.daysLeft > 0 ? notice.daysLeft : null;
+  const count = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null);
+  const n = count(request.kind === "inactive" ? notice.daysAway : notice.daysLeft);
 
   let box = "";
   if (isDay(notice.endDate)) {
     const rows: Row[] = [];
     if (isText(notice.planName)) rows.push({ label: "Plan", value: notice.planName.trim(), wrap: true });
-    if (typeof notice.price === "number" && Number.isFinite(notice.price) && notice.price > 0)
+    if (request.kind !== "inactive" && typeof notice.price === "number" && Number.isFinite(notice.price) && notice.price > 0)
       rows.push({ label: "Renovación", value: formatMoney(notice.price, fmt) });
+    if (request.kind === "inactive" && isDay(notice.lastVisit))
+      rows.push({ label: "Última visita", value: longDay(notice.lastVisit, locale) });
     const address = isText(request.gymAddress) ? request.gymAddress.trim() : null;
     rows.push({ label: "Gimnasio", value: address ? `${gymName} · ${address}` : gymName, wrap: true });
     box = dataBox(
@@ -222,12 +242,13 @@ export function renderPlanNoticeHTML(
   return renderRedesignMail(
     {
       subject: notice.subject,
-      preheader: copy.preheader,
+      preheader: copy.preheader(gymName),
       greetingName: isText(notice.greetingName) ? notice.greetingName.trim() : "socio",
-      titleHtml: titleHtml(notice.title, copy.highlight(left)),
+      titleHtml: titleHtml(notice.title, copy.highlight(n)),
       content: paragraphs(notice.body, false) + box,
       signatureSub: "App DashCore",
-      footerNote: copy.footer(gymName, left),
+      // Quien nunca vino no "lleva días sin ir": va el pie sin días.
+      footerNote: copy.footer(gymName, request.kind === "inactive" && !isDay(notice.lastVisit) ? null : n),
     },
     assets,
   );
@@ -308,7 +329,7 @@ const PREVIEW_VARIABLES = (gymName: string): Record<string, string> => ({
   gimnasio: gymName,
   plan: "Mensual Full",
   dias: "3",
-  dias_sin_venir: "16",
+  dias_sin_venir: "7",
 });
 
 /** El aviso tal cual se enviaría, con datos de ejemplo. Las imágenes van visibles (URL y data URI). */
@@ -323,7 +344,8 @@ export function renderClientNoticePreview(input: {
   const vars = PREVIEW_VARIABLES(input.gymName);
   const fill = (text: string) => text.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match);
   if (REDESIGNED.includes(input.kind)) {
-    const expired = input.kind === "expired";
+    const tz = gymFormat(input).timeZone;
+    const inactive = input.kind === "inactive";
     const html = renderPlanNoticeHTML(
       {
         to: "preview@dashcore.cl",
@@ -331,10 +353,12 @@ export function renderClientNoticePreview(input: {
         title: fill(input.title),
         body: fill(input.body),
         greetingName: vars.nombre!,
-        planName: vars.plan!,
-        endDate: localDayPlus(expired ? -1 : 3, gymFormat(input).timeZone),
+        planName: inactive ? "Trimestral" : vars.plan!,
+        endDate: localDayPlus({ expiring: 3, expired: -1, inactive: 49 }[input.kind], tz),
         price: 35000,
-        daysLeft: expired ? null : 3,
+        daysLeft: input.kind === "expiring" ? 3 : null,
+        lastVisit: localDayPlus(-7, tz),
+        daysAway: 7,
       },
       { kind: input.kind, gymName: input.gymName },
       previewAssets(),

@@ -184,6 +184,66 @@ describe("aviso de plan vencido", () => {
   });
 });
 
+describe("aviso te extrañamos", () => {
+  const inactive = (extra: Partial<ClientNotice> = {}, request: Record<string, unknown> = {}) =>
+    renderPlanNoticeHTML(
+      {
+        to: "camila@correo.cl",
+        subject: "¡Camila, te extrañamos en Box Pulso! 👋",
+        title: "Hace 7 días que no te vemos.",
+        body: "Tu plan sigue activo, así que solo falta que vuelvas.\n\nTe esperamos en Box Pulso cuando quieras.",
+        greetingName: "Camila",
+        planName: "Trimestral",
+        endDate: "2027-02-02",
+        lastVisit: "2026-12-08",
+        daysAway: 7,
+        ...extra,
+      },
+      { ...REQUEST, kind: "inactive", ...request },
+      ASSETS,
+    );
+
+  test("pone los días sin venir en itálica", () => {
+    assert.match(inactive(), /Hace <em[^>]*>7 días<\/em> que no te vemos\./);
+  });
+
+  test("el bloque: activo hasta, plan, última visita y gimnasio, sin renovación", () => {
+    const t = text(inactive({ price: 35000 }));
+    assert.match(t, /Tu plan Martes 2 de febrero Tu plan sigue activo hasta este día/);
+    assert.match(t, /Plan Trimestral Última visita Martes 8 de diciembre Gimnasio Box Pulso · Ñuñoa/);
+    assert.doesNotMatch(t, /Renovación/);
+  });
+
+  test("si nunca vino, no dibuja la última visita ni dice que dejó de venir", () => {
+    const t = text(inactive({ lastVisit: null }));
+    assert.doesNotMatch(t, /Última visita/);
+    assert.doesNotMatch(t, /llevas/);
+    assert.match(t, /Te escribimos porque tu plan en Box Pulso sigue activo\./);
+  });
+
+  test("preheader neutro, firma y pie", () => {
+    const html = inactive();
+    assert.match(html, /Tu plan sigue activo\. Te esperamos en Box Pulso\./);
+    assert.doesNotMatch(html, /clases/);
+    assert.match(text(html), /Equipo DashCore App DashCore/);
+    assert.match(text(html), /Te escribimos porque llevas 7 días sin ir a Box Pulso y tu plan sigue activo\./);
+    assert.match(text(inactive({ daysAway: null })), /Te escribimos porque tu plan en Box Pulso sigue activo\./);
+  });
+
+  test("la vista previa usa el diseño nuevo con datos de ejemplo", () => {
+    const preview = renderClientNoticePreview({
+      kind: "inactive",
+      subject: "¡{nombre}, te extrañamos en {gimnasio}! 👋",
+      title: "Hace {dias_sin_venir} días que no te vemos.",
+      body: "Te esperamos.",
+      gymName: "Box Pulso",
+    });
+    assert.equal(preview.subject, "¡Camila, te extrañamos en Box Pulso! 👋");
+    assert.match(preview.html, /Hace <em[^>]*>7 días<\/em> que no te vemos\./);
+    assert.match(text(preview.html), /Tu plan sigue activo hasta este día Plan Trimestral Última visita/);
+  });
+});
+
 // Un backend anterior manda "por vencer" sin los datos nuevos: sigue saliendo con la plantilla anterior.
 import { noticeMail } from "./clientNotice";
 describe("despliegue en cualquier orden", () => {
@@ -208,8 +268,9 @@ describe("despliegue en cualquier orden", () => {
     assert.equal(old.logoUrl, "https://cdn.test/logo.png");
   });
 
-  test("te extrañamos sigue con la plantilla anterior aunque traiga datos nuevos", () => {
-    const mail = noticeMail(expiring(), { ...request, kind: "inactive" });
-    assert.doesNotMatch(mail.html, /¡Hola, <em/);
+  test("te extrañamos: diseño nuevo con los datos nuevos, plantilla anterior sin ellos", () => {
+    assert.match(noticeMail(expiring(), { ...request, kind: "inactive" }).html, /¡Hola, <em/);
+    const old = noticeMail({ to: "a@b.cl", subject: "s", title: "¿Volvemos?", body: "Hola" }, { ...request, kind: "inactive" });
+    assert.doesNotMatch(old.html, /¡Hola, <em/);
   });
 });
