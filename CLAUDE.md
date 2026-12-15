@@ -57,6 +57,8 @@ All routes are prefixed with `/mail`. Two auth strategies:
 | POST | `/mail/send_client_notice` | API Key | Avisos a clientes de la UI nueva (`kind`: expiring, expired, inactive), ya personalizados por el backend: `{ kind, notices: [{ to, subject, title, body, publicId?, clientName?, greetingName?, planName?, endDate?, price?, daysLeft?, lastVisit?, daysAway? }], gymName, gymAddress?, logoUrl, ctaUrl?, appStoreLink?, googlePlayLink? }` → `{ results: [{ to, status }], limitReached }`. Los tres usan el diseño nuevo (bloque "Tu plan" con los campos opcionales, sin logo, botón ni tiendas) cuando llegan `greetingName` o `endDate`; si no, la plantilla anterior |
 | POST | `/mail/preview/client_notice` | JWT (MANAGER/SUPERADMIN) | HTML real de un aviso a clientes con datos de ejemplo (`{ kind, subject, title, body, logoUrl? }` → `{ subject, html }`). No envía nada |
 | POST | `/mail/send_daily_sales_report` | API Key | Daily sales summary |
+| POST | `/mail/send_receipt` | API Key | Comprobante de pago al socio (solo gyms con la UI nueva): `{ to, gymName, gymAddress?, greetingName?, items: [{ kind: plan|enrollment|store, label, amount, quantity }], total, methods: [nombre], paidAt, validUntil?, recurring? }`. Un correo por pago que se adapta a plan, tienda, mixto o cobro mensual |
+| POST | `/mail/preview/receipt` | JWT (MANAGER/SUPERADMIN) | HTML del comprobante con un ejemplo mixto, para Configuración. No envía nada |
 | POST | `/mail/send_password_reset` | API Key | Password reset link email |
 | POST | `/mail/send_platform_user_credentials` | API Key | New user credentials email |
 | POST | `/mail/send_trainer_email_verification` | API Key | Trainer email verification link (24h) |

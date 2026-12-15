@@ -60,6 +60,7 @@ enum MailType {
   client_expiring
   client_expired
   client_inactive
+  receipt
 }
 
 enum EmailStatus {

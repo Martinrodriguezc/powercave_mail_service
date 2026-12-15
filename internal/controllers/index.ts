@@ -15,6 +15,7 @@ import appReleaseRouter from "./appRelease";
 import inactivityReminderRouter from "./inactivityReminder";
 import guestTrialRouter from "./guestTrial";
 import clientNoticeRouter from "./clientNotice";
+import receiptRouter from "./receipt";
 
 const router = Router();
 
@@ -22,6 +23,7 @@ router.use(remindersRouter);
 router.use(campaignRouter);
 router.use(reportsRouter);
 router.use(clientNoticeRouter);
+router.use(receiptRouter);
 router.use(credentialsRouter);
 router.use(tenantRouter);
 router.use(usageRouter);
