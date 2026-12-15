@@ -4,7 +4,7 @@ import { renderClientNoticeHTML, type ClientNoticeKind } from "./clientNotice";
 
 const OLD_ASSETS = { gymLogoSrc: "cid:Box_Pulso_logo", dashcoreLogoSrc: "cid:dashcore_logo_light" };
 
-// Caracterización: vencido y te extrañamos siguen con la plantilla del primer rediseño hasta que migren.
+// Caracterización de la plantilla del primer rediseño: la usa te extrañamos y, sin los datos nuevos, por vencer y vencido.
 describe("avisos que todavía no migran", () => {
   for (const kind of ["expired", "inactive"] as ClientNoticeKind[]) {
     test(kind, (t) => {
@@ -21,7 +21,7 @@ describe("avisos que todavía no migran", () => {
 });
 
 import assert from "node:assert/strict";
-import { renderClientNoticePreview, renderExpiringNoticeHTML, type ClientNotice } from "./clientNotice";
+import { renderClientNoticePreview, renderPlanNoticeHTML, type ClientNotice } from "./clientNotice";
 
 const ASSETS = { isotipoSrc: "cid:dashcore_isotipo", backgroundSrc: "cid:mail_background" };
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
@@ -40,7 +40,7 @@ const expiring = (extra: Partial<ClientNotice> = {}): ClientNotice => ({
 });
 const REQUEST = { kind: "expiring" as const, gymName: "Box Pulso", gymAddress: "Ñuñoa" };
 const render = (extra: Partial<ClientNotice> = {}, request: Record<string, unknown> = {}) =>
-  renderExpiringNoticeHTML(expiring(extra), { ...REQUEST, ...request }, ASSETS);
+  renderPlanNoticeHTML(expiring(extra), { ...REQUEST, ...request }, ASSETS);
 
 describe("aviso de plan por vencer", () => {
   test("saluda con el nombre y pone los días del título en itálica", () => {
@@ -94,7 +94,7 @@ describe("aviso de plan por vencer", () => {
 
   test("un payload viejo, sin los datos nuevos, se dibuja sin el bloque", () => {
     const old: ClientNotice = { to: "a@b.cl", subject: "s", title: "Tu plan vence pronto", body: "Hola" };
-    const html = renderExpiringNoticeHTML(old, { kind: "expiring", gymName: "Box Pulso" }, ASSETS);
+    const html = renderPlanNoticeHTML(old, { kind: "expiring", gymName: "Box Pulso" }, ASSETS);
     const t = text(html);
     assert.match(t, /Tu plan vence pronto/);
     assert.doesNotMatch(t, /Último día/);
@@ -132,6 +132,58 @@ describe("aviso de plan por vencer", () => {
   });
 });
 
+describe("aviso de plan vencido", () => {
+  const expired = (extra: Partial<ClientNotice> = {}) =>
+    renderPlanNoticeHTML(
+      expiring({
+        subject: "¡Camila, te guardamos el lugar en Box Pulso! 🏋️",
+        title: "Tu plan venció ayer.",
+        body: "Renuévalo desde la App DashCore y vuelves a reservar tus clases de inmediato.\n\nSi prefieres cambiarte a otro plan, también lo eliges desde la app.",
+        daysLeft: null,
+        ...extra,
+      }),
+      { ...REQUEST, kind: "expired" },
+      ASSETS,
+    );
+
+  // Se manda el día después del último día del plan: el socio ya no puede entrar.
+  test("pone ayer en itálica y muestra el último día del plan", () => {
+    const html = expired();
+    assert.match(html, /Tu plan venció <em[^>]*>ayer<\/em>\./);
+    assert.match(text(html), /Tu plan Viernes 18 de diciembre Último día de tu plan/);
+    assert.match(text(html), /Plan Mensual Full Renovación \$35\.000 Gimnasio Box Pulso · Ñuñoa/);
+  });
+
+  test("preheader, firma y pie de vencida", () => {
+    const html = expired();
+    assert.match(html, /Tu plan venció ayer\. Renuévalo desde la App DashCore y vuelve cuando quieras\./);
+    assert.match(text(html), /Equipo DashCore App DashCore/);
+    assert.match(text(html), /Te escribimos porque tu plan en Box Pulso venció ayer\./);
+  });
+
+  test("con un título propio sin ayer, no marca nada", () => {
+    assert.doesNotMatch(expired({ title: "Te extrañamos" }), /<em[^>]*>[^<]*<\/em>\./);
+  });
+
+  test("marca ayer como palabra entera, sin importar mayúsculas", () => {
+    assert.match(expired({ title: "Ayer venció tu plan." }), /<em[^>]*>Ayer<\/em> venció tu plan\./);
+    assert.doesNotMatch(expired({ title: "Los ayeres." }), /<em[^>]*>ayer/i);
+  });
+
+  test("la vista previa de vencida usa el diseño nuevo", () => {
+    const preview = renderClientNoticePreview({
+      kind: "expired",
+      subject: "¡{nombre}, te guardamos el lugar en {gimnasio}! 🏋️",
+      title: "Tu plan venció ayer.",
+      body: "Renuévalo.",
+      gymName: "Box Pulso",
+    });
+    assert.equal(preview.subject, "¡Camila, te guardamos el lugar en Box Pulso! 🏋️");
+    assert.match(preview.html, /Tu plan venció <em[^>]*>ayer<\/em>\./);
+    assert.match(text(preview.html), /Último día de tu plan Plan Mensual Full/);
+  });
+});
+
 // Un backend anterior manda "por vencer" sin los datos nuevos: sigue saliendo con la plantilla anterior.
 import { noticeMail } from "./clientNotice";
 describe("despliegue en cualquier orden", () => {
@@ -149,8 +201,15 @@ describe("despliegue en cualquier orden", () => {
     assert.equal(mail.logoUrl, undefined);
   });
 
-  test("vencido sigue con la plantilla anterior aunque traiga datos nuevos", () => {
-    const mail = noticeMail(expiring(), { ...request, kind: "expired" });
+  test("vencida: diseño nuevo con los datos nuevos, plantilla anterior sin ellos", () => {
+    assert.match(noticeMail(expiring(), { ...request, kind: "expired" }).html, /¡Hola, <em/);
+    const old = noticeMail({ to: "a@b.cl", subject: "s", title: "Te estamos esperando", body: "Hola" }, { ...request, kind: "expired" });
+    assert.doesNotMatch(old.html, /¡Hola, <em/);
+    assert.equal(old.logoUrl, "https://cdn.test/logo.png");
+  });
+
+  test("te extrañamos sigue con la plantilla anterior aunque traiga datos nuevos", () => {
+    const mail = noticeMail(expiring(), { ...request, kind: "inactive" });
     assert.doesNotMatch(mail.html, /¡Hola, <em/);
   });
 });

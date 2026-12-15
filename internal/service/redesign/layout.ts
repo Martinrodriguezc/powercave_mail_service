@@ -57,17 +57,20 @@ export const previewAssets = (): RedesignAssets => ({
 });
 
 /**
- * La primera aparición de `highlight` en el título va en la serif itálica del
- * rediseño. Se busca en el texto sin escapar, para no partir una entidad.
+ * La primera aparición de `highlight` en el título, como palabra entera y sin
+ * importar mayúsculas ("3 días" no se marca dentro de "13 días"), va en la
+ * serif itálica del rediseño. Se busca en el texto sin escapar, para no partir
+ * una entidad.
  */
 export const titleHtml = (title: string, highlight: string): string => {
   const part = highlight.trim();
-  // Que no empiece pegado a un dígito: "3 días" no se marca dentro de "13 días".
-  let at = part ? title.indexOf(part) : -1;
-  while (at > 0 && /\d/.test(title[at - 1]!) && /^\d/.test(part)) at = title.indexOf(part, at + 1);
-  if (at < 0) return escapeHtml(title);
-  const em = `<em style="font-family:${FONT_SERIF};font-style:italic;font-weight:500;font-size:1.1em;letter-spacing:-.005em;color:${DS.accentText};white-space:nowrap">${escapeHtml(part)}</em>`;
-  return escapeHtml(title.slice(0, at)) + em + escapeHtml(title.slice(at + part.length));
+  if (!part) return escapeHtml(title);
+  const escaped = part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(`(?<![\\p{L}\\d])${escaped}(?![\\p{L}\\d])`, "iu").exec(title);
+  if (!match) return escapeHtml(title);
+  const at = match.index;
+  const em = `<em style="font-family:${FONT_SERIF};font-style:italic;font-weight:500;font-size:1.1em;letter-spacing:-.005em;color:${DS.accentText};white-space:nowrap">${escapeHtml(match[0])}</em>`;
+  return escapeHtml(title.slice(0, at)) + em + escapeHtml(title.slice(at + match[0].length));
 };
 
 /** Párrafos del texto editable: el primero destacado (`lead`) o todos, según el correo. */

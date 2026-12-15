@@ -52,7 +52,7 @@ export interface ClientNotice {
   body: string;
   publicId?: string | null;
   clientName?: string | null;
-  /** Datos del aviso por vencer con el diseño nuevo. Opcionales: sin ellos no se dibuja el bloque. */
+  /** Datos de los avisos del plan (por vencer y vencido) con el diseño nuevo. Sin ellos va la plantilla anterior. */
   greetingName?: string | null;
   planName?: string | null;
   /** Último día del plan (YYYY-MM-DD local del gimnasio). */
@@ -149,6 +149,12 @@ const isDay = (v: unknown): v is string => {
 };
 const days = (n: number) => `${n} ${n === 1 ? "día" : "días"}`;
 
+/** Hoy más `days` días, en la fecha local del gimnasio (YYYY-MM-DD). */
+const localDayPlus = (days: number, timeZone: string): string => {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
+  return new Date(Date.parse(`${today}T12:00:00Z`) + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+};
+
 /** "Viernes 18 de diciembre". */
 const longDay = (iso: string, locale: string): string => {
   const date = new Date(`${iso}T12:00:00Z`);
@@ -157,15 +163,41 @@ const longDay = (iso: string, locale: string): string => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
+type PlanNoticeKind = Extract<ClientNoticeKind, "expiring" | "expired">;
+const REDESIGNED: readonly ClientNoticeKind[] = ["expiring", "expired"];
+
+/** Lo que cambia entre los avisos del plan: el resto del correo es el mismo. */
+const PLAN_COPY: Record<
+  PlanNoticeKind,
+  { preheader: string; dateCaption: string; highlight: (left: number | null) => string; footer: (gym: string, left: number | null) => string }
+> = {
+  expiring: {
+    preheader: "Renuévalo desde la App DashCore y sigue reservando tus clases sin cortar la racha.",
+    dateCaption: "Último día de tu plan",
+    highlight: (left) => (left ? days(left) : ""),
+    footer: (gym, left) =>
+      left ? `Te escribimos porque tu plan en ${gym} vence en ${days(left)}.` : `Te escribimos porque tu plan en ${gym} está por vencer.`,
+  },
+  // Sale el día después del último día del plan, que todavía da acceso.
+  expired: {
+    preheader: "Tu plan venció ayer. Renuévalo desde la App DashCore y vuelve cuando quieras.",
+    dateCaption: "Último día de tu plan",
+    highlight: () => "ayer",
+    footer: (gym) => `Te escribimos porque tu plan en ${gym} venció ayer.`,
+  },
+};
+
 /**
- * Aviso de plan por vencer con el diseño del demo (`correos/avisos/por-vencer.html`).
+ * Avisos del plan (por vencer y vencido) con el diseño del demo
+ * (`correos/avisos/por-vencer.html` y `vencido.html`).
  * Sin botón ni links a las tiendas por ahora: no hay una página que abra la App.
  */
-export function renderExpiringNoticeHTML(
+export function renderPlanNoticeHTML(
   notice: ClientNotice,
   request: Omit<ClientNoticeRequest, "notices">,
   assets: RedesignAssets = MAIL_ASSETS,
 ): string {
+  const copy = PLAN_COPY[request.kind === "expired" ? "expired" : "expiring"];
   const fmt = gymFormat(request);
   const locale = fmt.locale.toLowerCase().startsWith("es") ? fmt.locale : "es";
   const gymName = isText(request.gymName) ? request.gymName.trim() : "tu gimnasio";
@@ -181,7 +213,7 @@ export function renderExpiringNoticeHTML(
     rows.push({ label: "Gimnasio", value: address ? `${gymName} · ${address}` : gymName, wrap: true });
     box = dataBox(
       `${heading("Tu plan", true)}<div class="spot" style="font-family:${FONT_TITLE};font-size:27px;line-height:33px;font-weight:400;letter-spacing:-.02em;color:${DS.text};padding-top:4px">${escapeHtml(longDay(notice.endDate, locale))}</div>
-        <div style="font-family:${FONT_TEXT};font-size:13px;line-height:18px;color:${DS.text3};padding:4px 0 10px">Último día de tu plan</div>
+        <div style="font-family:${FONT_TEXT};font-size:13px;line-height:18px;color:${DS.text3};padding:4px 0 10px">${escapeHtml(copy.dateCaption)}</div>
         ${rowsTable(rows)}`,
       "16px 20px 8px",
     );
@@ -190,14 +222,12 @@ export function renderExpiringNoticeHTML(
   return renderRedesignMail(
     {
       subject: notice.subject,
-      preheader: "Renuévalo desde la App DashCore y sigue reservando tus clases sin cortar la racha.",
+      preheader: copy.preheader,
       greetingName: isText(notice.greetingName) ? notice.greetingName.trim() : "socio",
-      titleHtml: titleHtml(notice.title, left ? days(left) : ""),
+      titleHtml: titleHtml(notice.title, copy.highlight(left)),
       content: paragraphs(notice.body, false) + box,
       signatureSub: "App DashCore",
-      footerNote: left
-        ? `Te escribimos porque tu plan en ${gymName} vence en ${days(left)}.`
-        : `Te escribimos porque tu plan en ${gymName} está por vencer.`,
+      footerNote: copy.footer(gymName, left),
     },
     assets,
   );
@@ -212,8 +242,8 @@ export function noticeMail(
   notice: ClientNotice,
   request: Omit<ClientNoticeRequest, "notices">,
 ): { html: string; logoUrl: string | undefined } {
-  if (request.kind === "expiring" && (isText(notice.greetingName) || isDay(notice.endDate)))
-    return { html: renderExpiringNoticeHTML(notice, request), logoUrl: undefined };
+  if (REDESIGNED.includes(request.kind) && (isText(notice.greetingName) || isDay(notice.endDate)))
+    return { html: renderPlanNoticeHTML(notice, request), logoUrl: undefined };
   return {
     html: renderClientNoticeHTML(notice, request, mailAssets(request)),
     logoUrl: httpUrl(request.logoUrl) ?? undefined,
@@ -292,8 +322,9 @@ export function renderClientNoticePreview(input: {
 }): { subject: string; html: string } {
   const vars = PREVIEW_VARIABLES(input.gymName);
   const fill = (text: string) => text.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match);
-  if (input.kind === "expiring") {
-    const html = renderExpiringNoticeHTML(
+  if (REDESIGNED.includes(input.kind)) {
+    const expired = input.kind === "expired";
+    const html = renderPlanNoticeHTML(
       {
         to: "preview@dashcore.cl",
         subject: fill(input.subject),
@@ -301,11 +332,11 @@ export function renderClientNoticePreview(input: {
         body: fill(input.body),
         greetingName: vars.nombre!,
         planName: vars.plan!,
-        endDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        endDate: localDayPlus(expired ? -1 : 3, gymFormat(input).timeZone),
         price: 35000,
-        daysLeft: 3,
+        daysLeft: expired ? null : 3,
       },
-      { kind: "expiring", gymName: input.gymName },
+      { kind: input.kind, gymName: input.gymName },
       previewAssets(),
     );
     return { subject: fill(input.subject), html };
