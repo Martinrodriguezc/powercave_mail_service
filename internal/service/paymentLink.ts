@@ -3,6 +3,7 @@ import { getLogoImgHtml } from "../domain/logo";
 import { paymentLinkTemplate } from "../domain/templates";
 import { sendMail } from "./mail";
 import type { MailContext } from "./mailLog";
+import { paymentLinkSubject, renderPaymentLinkHTML } from "./paymentLink/redesign";
 
 const EXPIRATION_NOTE_HTML = `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin:0 0 20px;">
                 <tr>
@@ -12,10 +13,8 @@ const EXPIRATION_NOTE_HTML = `<table width="100%" cellpadding="0" cellspacing="0
                 </tr>
               </table>`;
 
-export const sendPaymentLinkEmail = async (
-  opts: PaymentLinkMail,
-  ctx: MailContext,
-): Promise<void> => {
+/** El HTML del link de pago de siempre (UI antigua). */
+export function composePaymentLinkHtml(opts: PaymentLinkMail): string {
   let html = paymentLinkTemplate;
 
   const ctaText = opts.isRecurring
@@ -41,13 +40,32 @@ export const sendPaymentLinkEmail = async (
   html = html.replace(/\{\{ctaText\}\}/g, ctaText);
   html = html.replace(/\{\{expirationNote\}\}/g, expirationNote);
   html = html.replace(/\{\{year\}\}/g, new Date().getFullYear().toString());
+  return html;
+}
 
+/**
+ * El asunto y el HTML del link de pago o la solicitud de cobro. El diseño nuevo
+ * sale solo si llega `amountValue`, que el backend manda únicamente a gyms con
+ * la UI nueva. Sin él, el correo y el asunto de siempre.
+ */
+export function paymentLinkMail(opts: PaymentLinkMail): { subject: string; html: string; redesigned: boolean } {
+  if (typeof opts.amountValue === "number" && Number.isFinite(opts.amountValue))
+    return { redesigned: true, subject: paymentLinkSubject(opts), html: renderPaymentLinkHTML(opts) };
+  return { redesigned: false, subject: opts.subject, html: composePaymentLinkHtml(opts) };
+}
+
+export const sendPaymentLinkEmail = async (
+  opts: PaymentLinkMail,
+  ctx: MailContext,
+): Promise<void> => {
+  const mail = paymentLinkMail(opts);
   await sendMail(
     {
       to: opts.to,
-      subject: opts.subject,
-      html,
-      logoUrl: opts.logoUrl ?? undefined,
+      subject: mail.subject,
+      html: mail.html,
+      // El diseño nuevo no lleva el logo del gimnasio: el adjunto quedaría colgando.
+      logoUrl: mail.redesigned ? undefined : (opts.logoUrl ?? undefined),
       gymName: opts.gymName ?? undefined,
     },
     {

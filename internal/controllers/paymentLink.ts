@@ -21,6 +21,25 @@ router.post("/send_payment_link", requireApiKey, async (req, res) => {
     logoUrl,
     isRecurring,
   } = req.body;
+  // Datos del diseño nuevo: el backend los manda solo a gyms con la UI nueva.
+  const b = req.body ?? {};
+  const redesign = {
+    greetingName: b.greetingName ?? null,
+    senderName: b.senderName ?? null,
+    requestedByClient: b.requestedByClient ?? null,
+    planName: b.planName ?? null,
+    planDurationDays: b.planDurationDays ?? null,
+    itemsLabel: b.itemsLabel ?? null,
+    amountValue: b.amountValue ?? null,
+    gymAddress: b.gymAddress ?? null,
+    expiresAt: b.expiresAt ?? null,
+    recurrence: b.recurrence ?? null,
+    billingDay: b.billingDay ?? null,
+    nextChargeDate: b.nextChargeDate ?? null,
+    currency: b.currency ?? null,
+    locale: b.locale ?? null,
+    gymTimezone: b.gymTimezone ?? null,
+  };
 
   if (
     !to ||
@@ -51,6 +70,7 @@ router.post("/send_payment_link", requireApiKey, async (req, res) => {
       gymName: gymName ?? null,
       logoUrl: logoUrl ?? null,
       isRecurring: isRecurring ?? false,
+      ...redesign,
     }, resolveMailContext(req.body));
 
     logger.success("Payment link email sent", {

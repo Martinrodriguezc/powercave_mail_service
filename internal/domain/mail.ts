@@ -89,6 +89,27 @@ export interface PaymentLinkMail extends Mail {
   providerName: string;
   providerLogoUrl: string;
   isRecurring: boolean;
+  /** Diseño nuevo: el backend los manda solo a gyms con la UI nueva. */
+  greetingName?: string | null;
+  /** Nombre del staff que mandó el link; null si no se conoce. */
+  senderName?: string | null;
+  /** El socio lo pidió desde la App. */
+  requestedByClient?: boolean | null;
+  /** Un solo plan; con varios ítems va `itemsLabel`. */
+  planName?: string | null;
+  planDurationDays?: number | null;
+  itemsLabel?: string | null;
+  amountValue?: number | null;
+  gymAddress?: string | null;
+  /** Vencimiento del link (ISO). Solo en el link de pago. */
+  expiresAt?: string | null;
+  /** Cobro automático: `monthly` u otro intervalo, día del mes y próxima fecha (YYYY-MM-DD). */
+  recurrence?: string | null;
+  billingDay?: number | null;
+  nextChargeDate?: string | null;
+  currency?: string | null;
+  locale?: string | null;
+  gymTimezone?: string | null;
 }
 
 export interface PaymentFailedMail extends Mail {
