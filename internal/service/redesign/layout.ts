@@ -151,7 +151,45 @@ export function renderRedesignMail(mail: RedesignMail, assets: RedesignAssets = 
     FOOTER_NOTE: escapeHtml(mail.footerNote),
   };
   // Una sola pasada: un valor que contenga {{X}} no se vuelve a expandir.
-  return redesignLayoutTemplate.replace(/\{\{(\w+)\}\}/g, (match, key: string) =>
+  const html = redesignLayoutTemplate.replace(/\{\{(\w+)\}\}/g, (match, key: string) =>
     key in replacements ? replacements[key]! : match,
   );
+  return pinColorsForOutlook(html);
+}
+
+const HEX = /^#([0-9a-f]{6})$/i;
+
+/**
+ * Outlook (iOS, Android y web) en modo oscuro invierte los colores por su cuenta
+ * e ignora `color-scheme`: el saludo y el logo quedaban blancos sobre el fondo
+ * claro. Cada etiqueta con color de texto o de fondo recibe una clase por ese
+ * color, y el <style> suma las reglas `[data-ogsc]` / `[data-ogsb]` con las que
+ * Outlook respeta el color original. Así el correo se ve claro en todos lados.
+ */
+function pinColorsForOutlook(html: string): string {
+  const text = new Set<string>();
+  const bg = new Set<string>();
+  const tagged = html.replace(/<([a-zA-Z][a-zA-Z0-9]*)((?:\s[^>]*)?)>/g, (tag, name: string, attrs: string) => {
+    const classes: string[] = [];
+    const style = /\sstyle="([^"]*)"/.exec(attrs)?.[1] ?? "";
+    for (const decl of style.split(";")) {
+      const [prop = "", value = ""] = decl.split(":").map((part) => part.trim().toLowerCase());
+      const hex = HEX.exec(value)?.[1];
+      if (!hex) continue;
+      if (prop === "color") (text.add(hex), classes.push(`ol-c-${hex}`));
+      else if (prop === "background" || prop === "background-color") (bg.add(hex), classes.push(`ol-bg-${hex}`));
+    }
+    const bgcolor = HEX.exec(/\sbgcolor="([^"]*)"/.exec(attrs)?.[1] ?? "")?.[1]?.toLowerCase();
+    if (bgcolor && !classes.includes(`ol-bg-${bgcolor}`)) (bg.add(bgcolor), classes.push(`ol-bg-${bgcolor}`));
+    if (classes.length === 0) return tag;
+    const unique = [...new Set(classes)].join(" ");
+    if (/\sclass="/.test(attrs)) return `<${name}${attrs.replace(/\sclass="([^"]*)"/, (_m, c: string) => ` class="${c} ${unique}"`)}>`;
+    return `<${name} class="${unique}"${attrs}>`;
+  });
+  const rules = [
+    ...[...text].map((h) => `[data-ogsc] .ol-c-${h}, .ol-c-${h}[data-ogsc] { color:#${h} !important; }`),
+    ...[...bg].map((h) => `[data-ogsb] .ol-bg-${h}, .ol-bg-${h}[data-ogsb] { background-color:#${h} !important; }`),
+  ].join("\n  ");
+  // El marcador está en el <head>, antes que cualquier texto del correo.
+  return tagged.replace("/*OUTLOOK_LIGHT*/", rules);
 }

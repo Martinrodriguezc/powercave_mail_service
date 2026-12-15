@@ -51,8 +51,8 @@ describe("aviso de plan por vencer", () => {
 
   test("el primer párrafo va destacado y el resto normal", () => {
     const html = render();
-    assert.match(html, /<p class="lead"[^>]*>Si lo renuevas/);
-    assert.match(html, /<p class="p"[^>]*>Lo pagas desde la App/);
+    assert.match(html, /<p class="lead[^"]*"[^>]*>Si lo renuevas/);
+    assert.match(html, /<p class="p[ "][^>]*>Lo pagas desde la App/);
   });
 
   test("el bloque de tu plan: último día, plan, renovación y gimnasio", () => {
