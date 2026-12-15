@@ -1,7 +1,20 @@
 import { sendMail } from "..";
 import type { Mail } from "../../domain/mail";
-import { DASHCORE_LOGOS } from "../../domain/logo";
-import { dailySummaryTemplate } from "../../domain/templates";
+import {
+  DS,
+  FONT_TEXT,
+  FONT_TITLE,
+  MAIL_ASSETS,
+  dataBox,
+  heading,
+  paragraphs,
+  previewAssets,
+  renderRedesignMail,
+  rowsTable,
+  titleHtml,
+  type RedesignAssets,
+  type Row,
+} from "../redesign/layout";
 import { escapeHtml } from "../../../utils/html";
 import { formatMoney, gymFormat, type GymFormat } from "../../domain/format";
 import type { MailContext } from "../mailLog";
@@ -62,44 +75,6 @@ export function validateDailySummary(body: unknown): string | null {
   return null;
 }
 
-// Colores del tema claro del rediseño (tokens.css). El correo no lee CSS
-// variables: van fijos aquí, con el mismo nombre que en el front.
-export const DS = {
-  text: "#0e1015",
-  text2: "#464c5a",
-  text3: "#767d8d",
-  line: "#eceef2",
-  surface: "#f6f7f9",
-  accent: "#dd920d",
-  accentText: "#a86a00",
-  onAccent: "#0e1015",
-  warn: "#b87607",
-  bad: "#d33a47",
-  info: "#3f6fc8",
-} as const;
-
-const FALLBACK = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif";
-export const FONT_TITLE = `'Red Hat Display',${FALLBACK}`;
-const FONT_TEXT = `'Red Hat Text',${FALLBACK}`;
-const FONT_SERIF = "'Newsreader',ui-serif,'New York',Georgia,'Times New Roman',serif";
-
-const FOOTER_LINKS = [
-  { label: "Ayuda", href: "https://dashcore.cl" },
-  { label: "Términos", href: "https://dashcore.cl" },
-  { label: "Privacidad", href: "https://www.dashcore.cl/pol%C3%ADtica-de-privacidad" },
-];
-
-/** Dónde apuntan las imágenes: CID adjunto al enviar, data URI en la vista previa. */
-export interface DailySummaryAssets {
-  isotipoSrc: string;
-  backgroundSrc: string;
-}
-
-const MAIL_ASSETS: DailySummaryAssets = {
-  isotipoSrc: "cid:dashcore_isotipo",
-  backgroundSrc: "cid:mail_background",
-};
-
 const NUMBER_WORDS = ["", "Un", "Dos", "Tres", "Cuatro", "Cinco", "Seis", "Siete", "Ocho", "Nueve", "Diez"];
 
 // El payload viene del backend, pero un dato malo no puede tumbar el correo ni imprimir NaN.
@@ -146,33 +121,6 @@ const nameList = (names: string[], total: number): string => {
   if (shown.length <= 1) return shown.join("");
   return `${shown.slice(0, -1).join(", ")} y ${shown[shown.length - 1]}`;
 };
-
-const LINE = "border-bottom:1px dotted rgba(14,16,21,.22)";
-
-const heading = (text: string, first: boolean) =>
-  `<div style="padding-top:${first ? 0 : 22}px;font-family:${FONT_TEXT};font-size:12px;line-height:16px;font-weight:700;color:${DS.accentText};padding-bottom:4px">${escapeHtml(text)}</div>`;
-
-interface Row {
-  label: string;
-  value: string;
-  valueColor?: string;
-  /** Nombres bajo la fila, a todo el ancho. */
-  names?: string;
-}
-
-const rowHtml = (row: Row): string => {
-  const pad = row.names ? "9px 0 3px" : "9px 0";
-  const line = row.names ? "" : `${LINE};`;
-  const main = `<tr>
-          <td class="tk-l" style="padding:${pad};${line}font-family:${FONT_TEXT};font-size:13px;line-height:18px;color:${DS.text3}">${escapeHtml(row.label)}</td>
-          <td class="tk-v" align="right" style="padding:${pad};${line}padding-left:14px;font-family:${FONT_TEXT};font-size:13.5px;line-height:18px;font-weight:700;color:${row.valueColor ?? DS.text};text-align:right;white-space:nowrap">${escapeHtml(row.value)}</td></tr>`;
-  if (!row.names) return main;
-  return `${main}<tr>
-          <td colspan="2" class="tk-n" style="padding:0 0 9px;${LINE};font-family:${FONT_TEXT};font-size:13px;line-height:19px;color:${DS.text2}">${escapeHtml(row.names)}</td></tr>`;
-};
-
-const rowsTable = (rows: Row[]) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows.map(rowHtml).join("")}</table>`;
 
 /** Una fila de vencimientos: el nombre si es uno solo, el total y los nombres debajo si son varios. */
 const expiringRow = (one: string, many: string, list?: DetailList<{ name: string }>): Row | null => {
@@ -223,9 +171,7 @@ function renderStats(opts: DailySummaryMail, fmt: GymFormat, day: Date): string 
     blocks.push(`${heading("Mantenciones", blocks.length === 0)}\n        ${rowsTable(rows)}`);
   }
 
-  if (blocks.length === 0) return "";
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4F5F7" style="background:#F4F5F7;border-radius:16px">
-      <tr><td class="tk" style="padding:18px 20px 12px">${blocks.join("")}</td></tr></table>`;
+  return blocks.length === 0 ? "" : dataBox(blocks.join(""));
 }
 
 /** "Vendiste $835.460, un 61% más que el miércoles pasado. Un plan vence mañana." */
@@ -243,56 +189,26 @@ function preheader(opts: DailySummaryMail, fmt: GymFormat, day: Date): string {
   return parts.join(" ") || opts.title;
 }
 
-/**
- * La primera aparición del nombre del gimnasio en el título va en la serif
- * itálica del rediseño. Se busca en el texto sin escapar, para no partir una entidad.
- */
-const titleHtml = (title: string, gymName: string): string => {
-  const name = gymName.trim();
-  const at = name ? title.indexOf(name) : -1;
-  if (at < 0) return escapeHtml(title);
-  const em = `<em style="font-family:${FONT_SERIF};font-style:italic;font-weight:500;font-size:1.1em;letter-spacing:-.005em;color:${DS.accentText};white-space:nowrap">${escapeHtml(name)}</em>`;
-  return escapeHtml(title.slice(0, at)) + em + escapeHtml(title.slice(at + name.length));
-};
-
-export function renderDailySummaryHTML(opts: DailySummaryMail, assets: DailySummaryAssets = MAIL_ASSETS): string {
+export function renderDailySummaryHTML(opts: DailySummaryMail, assets: RedesignAssets = MAIL_ASSETS): string {
   const fmt = gymFormat(opts);
   const day = summaryDay(opts.date, fmt);
   const gymName = opts.gymName ?? "";
-  const body = String(opts.body)
-    .split(/\r?\n/)
-    .filter((line) => line.trim() !== "")
-    .map(
-      (line) =>
-        `<p class="lead" style="margin:0 0 18px;font-family:${FONT_TEXT};font-size:17px;line-height:27px;color:${DS.text}">${escapeHtml(line)}</p>`,
-    )
-    .join("");
   const appUrl = typeof opts.appUrl === "string" && /^https?:\/\//i.test(opts.appUrl) ? opts.appUrl : null;
+  const appLink = appUrl
+    ? `<p class="acts" style="margin:24px 0 0;font-family:${FONT_TEXT};font-size:15px;line-height:22px"><a class="lnk" href="${escapeHtml(appUrl)}" target="_blank" style="font-weight:700;color:${DS.text};text-decoration:underline;text-decoration-color:${DS.accent};text-decoration-thickness:2px;text-underline-offset:6px">Ver el detalle en DashCore</a><span style="color:${DS.accent};font-weight:700">&nbsp;&nbsp;↗</span></p>`
+    : "";
 
-  const replacements: Record<string, string> = {
-    SUBJECT: escapeHtml(opts.subject),
-    PREHEADER: escapeHtml(preheader(opts, fmt, day)),
-    BACKGROUND: escapeHtml(assets.backgroundSrc),
-    ISOTIPO: escapeHtml(assets.isotipoSrc),
-    FONT_TITLE,
-    FONT_TEXT,
-    FONT_SERIF,
-    GREETING_NAME: escapeHtml(opts.greetingName?.trim() || "equipo"),
-    TITLE: titleHtml(opts.title, gymName),
-    BODY: body,
-    STATS: renderStats(opts, fmt, day),
-    APP_LINK: appUrl
-      ? `<p class="acts" style="margin:24px 0 0;font-family:${FONT_TEXT};font-size:15px;line-height:22px"><a class="lnk" href="${escapeHtml(appUrl)}" target="_blank" style="font-weight:700;color:${DS.text};text-decoration:underline;text-decoration-color:${DS.accent};text-decoration-thickness:2px;text-underline-offset:6px">Ver el detalle en DashCore</a><span style="color:${DS.accent};font-weight:700">&nbsp;&nbsp;↗</span></p>`
-      : "",
-    FOOTER_LINKS: FOOTER_LINKS.map(
-      (l) =>
-        `<a class="fl" href="${l.href}" target="_blank" style="margin:0 11px;font-family:${FONT_TEXT};font-size:13px;line-height:20px;font-weight:500;color:#424856;text-decoration:underline;text-decoration-color:#B4BAC5;text-decoration-thickness:1px;text-underline-offset:5px">${l.label}</a>`,
-    ).join(""),
-    GYM_NAME: escapeHtml(gymName || "tu gimnasio"),
-  };
-
-  return dailySummaryTemplate.replace(/\{\{(\w+)\}\}/g, (match, key: string) =>
-    key in replacements ? replacements[key]! : match,
+  return renderRedesignMail(
+    {
+      subject: opts.subject,
+      preheader: preheader(opts, fmt, day),
+      greetingName: opts.greetingName?.trim() || "equipo",
+      titleHtml: titleHtml(opts.title, gymName),
+      content: paragraphs(opts.body, true) + renderStats(opts, fmt, day) + appLink,
+      signatureSub: "dashcore.cl",
+      footerNote: `Te escribimos porque tienes activado el resumen diario de ${gymName || "tu gimnasio"}. Lo cambias en Configuración › Mails automáticos.`,
+    },
+    assets,
   );
 }
 
@@ -330,11 +246,6 @@ export interface DailySummaryPreviewInput {
   gymName: string;
 }
 
-const dataUri = (cid: string) => {
-  const image = DASHCORE_LOGOS.find((l) => l.cid === cid)!;
-  return `data:${image.contentType};base64,${image.base64}`;
-};
-
 /**
  * El correo tal cual se enviaría, con datos de ejemplo. Las imágenes van como
  * data URI porque no hay adjuntos.
@@ -368,7 +279,7 @@ export function renderDailySummaryPreview(input: DailySummaryPreviewInput): {
         ],
       },
     },
-    { isotipoSrc: dataUri("dashcore_isotipo"), backgroundSrc: dataUri("mail_background") },
+    previewAssets(),
   );
   return { subject: fill(input.subject), html };
 }

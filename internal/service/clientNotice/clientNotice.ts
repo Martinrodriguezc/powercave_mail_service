@@ -4,7 +4,22 @@ import { clientNoticeTemplate } from "../../domain/templates";
 import { DASHCORE_LOGOS, getLogoCid } from "../../domain/logo";
 import { escapeHtml } from "../../../utils/html";
 import { DailyEmailLimitReachedError, type MailContext } from "../mailLog";
-import { DS, FONT_TITLE } from "../dailySummary/dailySummary";
+import {
+  DS,
+  FONT_TITLE,
+  FONT_TEXT,
+  MAIL_ASSETS,
+  dataBox,
+  heading,
+  paragraphs,
+  previewAssets,
+  renderRedesignMail,
+  rowsTable,
+  titleHtml,
+  type RedesignAssets,
+  type Row,
+} from "../redesign/layout";
+import { formatMoney, gymFormat } from "../../domain/format";
 
 export const CLIENT_NOTICE_KINDS = ["expiring", "expired", "inactive"] as const;
 export type ClientNoticeKind = (typeof CLIENT_NOTICE_KINDS)[number];
@@ -37,6 +52,13 @@ export interface ClientNotice {
   body: string;
   publicId?: string | null;
   clientName?: string | null;
+  /** Datos del aviso por vencer con el diseño nuevo. Opcionales: sin ellos no se dibuja el bloque. */
+  greetingName?: string | null;
+  planName?: string | null;
+  /** Último día del plan (YYYY-MM-DD local del gimnasio). */
+  endDate?: string | null;
+  price?: number | null;
+  daysLeft?: number | null;
 }
 
 export interface ClientNoticeRequest {
@@ -47,6 +69,10 @@ export interface ClientNoticeRequest {
   ctaUrl?: string | null;
   appStoreLink?: string | null;
   googlePlayLink?: string | null;
+  gymAddress?: string | null;
+  currency?: string | null;
+  locale?: string | null;
+  gymTimezone?: string | null;
 }
 
 interface ClientNoticeAssets {
@@ -116,6 +142,84 @@ export function renderClientNoticeHTML(
   );
 }
 
+const isDay = (v: unknown): v is string => {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const date = new Date(`${v}T12:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(v);
+};
+const days = (n: number) => `${n} ${n === 1 ? "día" : "días"}`;
+
+/** "Viernes 18 de diciembre". */
+const longDay = (iso: string, locale: string): string => {
+  const date = new Date(`${iso}T12:00:00Z`);
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...o }).format(date);
+  const text = `${part({ weekday: "long" })} ${date.getUTCDate()} de ${part({ month: "long" })}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+/**
+ * Aviso de plan por vencer con el diseño del demo (`correos/avisos/por-vencer.html`).
+ * Sin botón ni links a las tiendas por ahora: no hay una página que abra la App.
+ */
+export function renderExpiringNoticeHTML(
+  notice: ClientNotice,
+  request: Omit<ClientNoticeRequest, "notices">,
+  assets: RedesignAssets = MAIL_ASSETS,
+): string {
+  const fmt = gymFormat(request);
+  const locale = fmt.locale.toLowerCase().startsWith("es") ? fmt.locale : "es";
+  const gymName = isText(request.gymName) ? request.gymName.trim() : "tu gimnasio";
+  const left = typeof notice.daysLeft === "number" && Number.isInteger(notice.daysLeft) && notice.daysLeft > 0 ? notice.daysLeft : null;
+
+  let box = "";
+  if (isDay(notice.endDate)) {
+    const rows: Row[] = [];
+    if (isText(notice.planName)) rows.push({ label: "Plan", value: notice.planName.trim(), wrap: true });
+    if (typeof notice.price === "number" && Number.isFinite(notice.price) && notice.price > 0)
+      rows.push({ label: "Renovación", value: formatMoney(notice.price, fmt) });
+    const address = isText(request.gymAddress) ? request.gymAddress.trim() : null;
+    rows.push({ label: "Gimnasio", value: address ? `${gymName} · ${address}` : gymName, wrap: true });
+    box = dataBox(
+      `${heading("Tu plan", true)}<div class="spot" style="font-family:${FONT_TITLE};font-size:27px;line-height:33px;font-weight:400;letter-spacing:-.02em;color:${DS.text};padding-top:4px">${escapeHtml(longDay(notice.endDate, locale))}</div>
+        <div style="font-family:${FONT_TEXT};font-size:13px;line-height:18px;color:${DS.text3};padding:4px 0 10px">Último día de tu plan</div>
+        ${rowsTable(rows)}`,
+      "16px 20px 8px",
+    );
+  }
+
+  return renderRedesignMail(
+    {
+      subject: notice.subject,
+      preheader: "Renuévalo desde la App DashCore y sigue reservando tus clases sin cortar la racha.",
+      greetingName: isText(notice.greetingName) ? notice.greetingName.trim() : "socio",
+      titleHtml: titleHtml(notice.title, left ? days(left) : ""),
+      content: paragraphs(notice.body, false) + box,
+      signatureSub: "App DashCore",
+      footerNote: left
+        ? `Te escribimos porque tu plan en ${gymName} vence en ${days(left)}.`
+        : `Te escribimos porque tu plan en ${gymName} está por vencer.`,
+    },
+    assets,
+  );
+}
+
+/**
+ * El HTML y el logo de un aviso. "Por vencer" usa el diseño nuevo solo si el
+ * backend ya manda sus datos: así mail_service y backend se despliegan en
+ * cualquier orden sin que el socio reciba un correo a medias.
+ */
+export function noticeMail(
+  notice: ClientNotice,
+  request: Omit<ClientNoticeRequest, "notices">,
+): { html: string; logoUrl: string | undefined } {
+  if (request.kind === "expiring" && (isText(notice.greetingName) || isDay(notice.endDate)))
+    return { html: renderExpiringNoticeHTML(notice, request), logoUrl: undefined };
+  return {
+    html: renderClientNoticeHTML(notice, request, mailAssets(request)),
+    logoUrl: httpUrl(request.logoUrl) ?? undefined,
+  };
+}
+
 const mailAssets = (request: Omit<ClientNoticeRequest, "notices">): ClientNoticeAssets => ({
   gymLogoSrc: httpUrl(request.logoUrl) ? `cid:${getLogoCid(request.gymName)}` : null,
   dashcoreLogoSrc: "cid:dashcore_logo_light",
@@ -138,16 +242,16 @@ export async function sendClientNotices(
   ctx: MailContext,
 ): Promise<ClientNoticeResult> {
   const results: ClientNoticeResult["results"] = [];
-  const assets = mailAssets(request);
   for (const [i, notice] of request.notices.entries()) {
     if (i > 0) await delay(1000);
     try {
+      const { html, logoUrl } = noticeMail(notice, request);
       await sendMail(
         {
           to: notice.to,
           subject: notice.subject,
-          html: renderClientNoticeHTML(notice, request, assets),
-          logoUrl: httpUrl(request.logoUrl) ?? undefined,
+          html,
+          logoUrl,
           gymName: request.gymName ?? undefined,
         },
         {
@@ -188,6 +292,24 @@ export function renderClientNoticePreview(input: {
 }): { subject: string; html: string } {
   const vars = PREVIEW_VARIABLES(input.gymName);
   const fill = (text: string) => text.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match);
+  if (input.kind === "expiring") {
+    const html = renderExpiringNoticeHTML(
+      {
+        to: "preview@dashcore.cl",
+        subject: fill(input.subject),
+        title: fill(input.title),
+        body: fill(input.body),
+        greetingName: vars.nombre!,
+        planName: vars.plan!,
+        endDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        price: 35000,
+        daysLeft: 3,
+      },
+      { kind: "expiring", gymName: input.gymName },
+      previewAssets(),
+    );
+    return { subject: fill(input.subject), html };
+  }
   const logo = httpUrl(input.logoUrl);
   const dashcore = DASHCORE_LOGOS.find((l) => l.cid === "dashcore_logo_light")!;
   const html = renderClientNoticeHTML(

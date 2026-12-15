@@ -24,10 +24,12 @@
     .cardwrap { padding-top:24px !important; }
     .card { padding:22px 20px 24px !important; }
     .lead { font-size:16.5px !important; line-height:26px !important; }
+    .p { font-size:15px !important; line-height:24px !important; }
     .tk { padding:14px 16px 6px !important; }
     .tk-v { font-size:13px !important; }
     .foot { padding:26px 8px 0 !important; }
     .fl { display:inline-block !important; padding:8px 0 !important; }
+    .spot { font-size:22px !important; line-height:28px !important; }
     .spot.big { font-size:34px !important; line-height:40px !important; }
   }
 </style>
@@ -54,16 +56,14 @@
           <div style="width:28px;height:3px;border-radius:2px;background:#DD920D;margin:0 0 20px;font-size:0;line-height:0">&nbsp;</div>
 
           <h2 class="ttl" style="margin:0 0 14px;font-family:{{FONT_TITLE}};font-size:30px;line-height:36px;font-weight:400;letter-spacing:-.025em;color:#0E1015">{{TITLE}}</h2>
-          {{BODY}}
-          {{STATS}}
-          {{APP_LINK}}
+          {{CONTENT}}
 
           <div style="height:26px;line-height:26px">&nbsp;</div>
           <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
         <td width="36" valign="middle" style="width:36px"><div style="width:36px;height:36px;border-radius:18px;background:#F1F2F4;text-align:center;line-height:36px"><img src="{{ISOTIPO}}" width="24" alt="" style="display:inline-block;vertical-align:middle;border:0;width:24px;height:auto"></div></td>
         <td valign="middle" style="padding-left:12px">
           <div style="font-family:{{FONT_TEXT}};font-size:15px;line-height:19px;font-weight:700;color:#0E1015">Equipo DashCore</div>
-          <div style="font-family:{{FONT_TEXT}};font-size:13px;line-height:18px;color:#767D8D">dashcore.cl</div>
+          <div style="font-family:{{FONT_TEXT}};font-size:13px;line-height:18px;color:#767D8D">{{SIGNATURE_SUB}}</div>
         </td></tr></table>
         </td></tr>
       </table>
@@ -75,7 +75,7 @@
             <td width="18" style="width:18px"><img src="{{ISOTIPO}}" width="18" alt="" style="display:block;border:0;width:18px;height:auto"></td>
             <td style="font-family:{{FONT_TEXT}};font-size:13px;color:#0E1015;padding-left:6px">Dash<span style="color:#DD920D">Core</span></td></tr></table>
           <div style="padding-top:8px">DashCore SpA · Santiago, Chile</div></div>
-      <div style="padding-top:4px">Te escribimos porque tienes activado el resumen diario de {{GYM_NAME}}. Lo cambias en Configuración › Mails automáticos.</div>
+      <div style="padding-top:4px">{{FOOTER_NOTE}}</div>
     </td></tr>
 
   </table>

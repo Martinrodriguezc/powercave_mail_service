@@ -11,8 +11,8 @@ export const dailyAdminReportTemplate = fs.readFileSync(
   "utf8",
 );
 
-export const dailySummaryTemplate = fs.readFileSync(
-  path.join(__dirname, "../html/daily_summary.html"),
+export const redesignLayoutTemplate = fs.readFileSync(
+  path.join(__dirname, "../html/redesign_layout.html"),
   "utf8",
 );
 

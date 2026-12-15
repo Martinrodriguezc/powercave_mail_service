@@ -205,9 +205,14 @@ export const TEST_MAILS: Record<string, TestMail> = {
           notices: [
             {
               to: ctx.to,
-              subject: subject("Tu plan vence en 3 días"),
-              title: "¡No pierdas tu ritmo!",
-              body: "Hola Camila,\n\nTu plan Mensual Full vence en 3 días. Renuévalo desde la App en un par de clics y sigue entrenando sin pausa.",
+              subject: subject("¡No pares ahora, Camila! Tu plan vence en 3 días 💪"),
+              title: "Tu plan vence en 3 días.",
+              body: "Si lo renuevas antes de que venza, sigues reservando tus clases y entrando con tu QR sin perder ni un día.\n\nLo pagas desde la App DashCore en un par de toques.",
+              greetingName: "Camila",
+              planName: "Mensual Full",
+              endDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+              price: ctx.full ? 35000 : null,
+              daysLeft: 3,
             },
           ],
         },
