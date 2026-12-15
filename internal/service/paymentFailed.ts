@@ -4,6 +4,7 @@ import { paymentFailedTemplate } from "../domain/templates";
 import { escapeHtml } from "../../utils/html";
 import { sendMail } from "./mail";
 import type { MailContext } from "./mailLog";
+import { paymentFailedSubject, renderPaymentFailedHTML } from "./paymentFailed/redesign";
 
 const reasonRowHtml = (reason: string) => `<tr>
                   <td style="background-color:#141414; border-left:1px solid #2a2a2a; border-right:1px solid #2a2a2a; border-top:1px solid #1e1e1e; padding:16px 24px;">
@@ -20,10 +21,8 @@ const reasonRowHtml = (reason: string) => `<tr>
                   </td>
                 </tr>`;
 
-export const sendPaymentFailedEmail = async (
-  opts: PaymentFailedMail,
-  ctx: MailContext,
-): Promise<void> => {
+/** El HTML del aviso de cobro rechazado de siempre (UI antigua). */
+export function composePaymentFailedHtml(opts: PaymentFailedMail): string {
   const gymName = escapeHtml(opts.gymName ?? "");
   const providerName = escapeHtml(opts.providerName);
   // Con reintento pendiente el socio no tiene que hacer nada todavía, solo
@@ -47,13 +46,32 @@ export const sendPaymentFailedEmail = async (
   );
   html = html.replace(/\{\{nextStepText\}\}/g, nextStepText);
   html = html.replace(/\{\{year\}\}/g, new Date().getFullYear().toString());
+  return html;
+}
 
+/**
+ * El asunto y el HTML del aviso de cobro rechazado. El diseño nuevo sale solo
+ * si llega `amountValue`, que el backend manda únicamente a gyms con la UI
+ * nueva. Sin él, el aviso y el asunto de siempre.
+ */
+export function paymentFailedMail(opts: PaymentFailedMail): { subject: string; html: string; redesigned: boolean } {
+  if (typeof opts.amountValue === "number" && Number.isFinite(opts.amountValue))
+    return { redesigned: true, subject: paymentFailedSubject(opts), html: renderPaymentFailedHTML(opts) };
+  return { redesigned: false, subject: opts.subject, html: composePaymentFailedHtml(opts) };
+}
+
+export const sendPaymentFailedEmail = async (
+  opts: PaymentFailedMail,
+  ctx: MailContext,
+): Promise<void> => {
+  const mail = paymentFailedMail(opts);
   await sendMail(
     {
       to: opts.to,
-      subject: opts.subject,
-      html,
-      logoUrl: opts.logoUrl ?? undefined,
+      subject: mail.subject,
+      html: mail.html,
+      // El diseño nuevo no lleva el logo del gimnasio: el adjunto quedaría colgando.
+      logoUrl: mail.redesigned ? undefined : (opts.logoUrl ?? undefined),
       gymName: opts.gymName ?? undefined,
     },
     {

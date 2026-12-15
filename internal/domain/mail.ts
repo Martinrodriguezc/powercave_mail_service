@@ -119,6 +119,18 @@ export interface PaymentFailedMail extends Mail {
   providerName: string;
   reason: string | null;
   willRetry: boolean;
+  /** Diseño nuevo: el backend los manda solo a gyms con la UI nueva. */
+  greetingName?: string | null;
+  amountValue?: number | null;
+  /** Cuándo se intentó el cobro (ISO). */
+  chargedAt?: string | null;
+  /** Término del plan vigente del socio (YYYY-MM-DD local del gimnasio). */
+  planEndDate?: string | null;
+  /** `monthly` u otro intervalo. */
+  recurrence?: string | null;
+  currency?: string | null;
+  locale?: string | null;
+  gymTimezone?: string | null;
 }
 
 export interface ClientPasswordResetMail extends Mail {

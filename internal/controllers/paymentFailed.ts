@@ -42,6 +42,15 @@ router.post("/send_payment_failed", requireApiKey, async (req, res) => {
         willRetry: willRetry === true,
         gymName: gymName ?? null,
         logoUrl: logoUrl ?? null,
+        // Datos del diseño nuevo: el backend los manda solo a gyms con la UI nueva.
+        greetingName: req.body.greetingName ?? null,
+        amountValue: req.body.amountValue ?? null,
+        chargedAt: req.body.chargedAt ?? null,
+        planEndDate: req.body.planEndDate ?? null,
+        recurrence: req.body.recurrence ?? null,
+        currency: req.body.currency ?? null,
+        locale: req.body.locale ?? null,
+        gymTimezone: req.body.gymTimezone ?? null,
       },
       resolveMailContext(req.body),
     );
