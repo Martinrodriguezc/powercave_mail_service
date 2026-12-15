@@ -42,14 +42,16 @@ describe("invitación a la App con el diseño nuevo", () => {
   test("texto neutro, sin clases ni pagos", () => {
     const t = text(html());
     assert.match(t, /Con la app entras al gimnasio con tu QR, revisas tu plan y mucho más\./);
-    assert.match(t, /entra con este correo, la contraseña temporal y el código de Box Pulso/);
+    assert.match(t, /Descárgala y entra con este correo y la contraseña temporal\. La app te pedirá crear tu propia contraseña\./);
+    // El código del gimnasio es opcional en la app: no va.
+    assert.doesNotMatch(t, /[Cc]ódigo|box-pulso/);
     assert.doesNotMatch(t, /clases|pagas/);
   });
 
-  test("el bloque: código, contraseña temporal, gimnasio y correo", () => {
+  test("el bloque: la contraseña temporal en grande, el gimnasio y el correo", () => {
     const t = text(html());
-    assert.match(t, /Código de Box Pulso box-pulso Lo pide la app al entrar/);
-    assert.match(t, /Contraseña temporal Xk2-9pQr Gimnasio Box Pulso · Ñuñoa Tu correo camila\.rojas@gmail\.com/);
+    assert.match(t, /Tu contraseña temporal Xk2-9pQr La app te pedirá cambiarla al entrar/);
+    assert.match(t, /Gimnasio Box Pulso · Ñuñoa Tu correo camila\.rojas@gmail\.com/);
   });
 
   test("links a las dos tiendas", () => {
@@ -65,7 +67,7 @@ describe("invitación a la App con el diseño nuevo", () => {
 
   test("preheader, firma y pie", () => {
     const h = html();
-    assert.match(h, /Descarga la app y entra con este correo, tu contraseña temporal y el código de Box Pulso\./);
+    assert.match(h, /Descarga la app y entra con este correo y tu contraseña temporal\./);
     assert.match(text(h), /Equipo DashCore App DashCore/);
     assert.match(text(h), /Te escribimos porque Box Pulso te registró con este correo para invitarte a la App DashCore\./);
   });

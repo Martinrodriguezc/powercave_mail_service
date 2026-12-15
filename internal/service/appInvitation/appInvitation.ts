@@ -24,7 +24,7 @@ const storeLink = (href: string, label: string) =>
 
 /**
  * Invitación a la App con el diseño del demo (`correos/avisos/invitacion-app.html`),
- * adaptada al acceso de hoy: correo, contraseña temporal y código del gimnasio.
+ * adaptada al acceso de hoy: correo y contraseña temporal.
  * Las imágenes van por URL: el envío masivo usa la API batch de Resend, que no
  * admite adjuntos.
  */
@@ -34,11 +34,11 @@ export function renderClientAppInvitationHTML(opts: Invitation, assets: Redesign
   const gym = gymOf(opts);
   const address = isText(opts.gymAddress) ? opts.gymAddress.trim() : null;
 
+  // El código del gimnasio es opcional al entrar a la app: no va en el correo.
   const box = dataBox(
-    `${heading(`Código de ${gym}`, true)}<div class="spot code" style="font-family:${FONT_TITLE};font-size:32px;line-height:40px;font-weight:500;letter-spacing:.16em;color:${DS.text};padding-top:4px">${escapeHtml(opts.gymSlug)}</div>
-        <div style="font-family:${FONT_TEXT};font-size:13px;line-height:18px;color:${DS.text3};padding:4px 0 10px">Lo pide la app al entrar</div>
+    `${heading("Tu contraseña temporal", true)}<div class="spot code" style="font-family:${FONT_TITLE};font-size:32px;line-height:40px;font-weight:500;letter-spacing:.16em;color:${DS.text};padding-top:4px">${escapeHtml(opts.tempPassword)}</div>
+        <div style="font-family:${FONT_TEXT};font-size:13px;line-height:18px;color:${DS.text3};padding:4px 0 10px">La app te pedirá cambiarla al entrar</div>
         ${rowsTable([
-          { label: "Contraseña temporal", value: opts.tempPassword },
           { label: "Gimnasio", value: address ? `${gym} · ${address}` : gym, wrap: true },
           { label: "Tu correo", value: opts.to, wrap: true },
         ])}`,
@@ -54,12 +54,12 @@ export function renderClientAppInvitationHTML(opts: Invitation, assets: Redesign
   return renderRedesignMail(
     {
       subject: invitationSubject(opts),
-      preheader: `Descarga la app y entra con este correo, tu contraseña temporal y el código de ${gym}.`,
+      preheader: "Descarga la app y entra con este correo y tu contraseña temporal.",
       greetingName: isText(opts.greetingName) ? opts.greetingName.trim() : "socio",
       titleHtml: titleHtml(`${gym} te invitó a la App DashCore.`, gym),
       content:
         paragraphs(
-          `Con la app entras al gimnasio con tu QR, revisas tu plan y mucho más.\nDescárgala y entra con este correo, la contraseña temporal y el código de ${gym}. La app te pedirá crear tu propia contraseña.`,
+          "Con la app entras al gimnasio con tu QR, revisas tu plan y mucho más.\nDescárgala y entra con este correo y la contraseña temporal. La app te pedirá crear tu propia contraseña.",
           false,
         ) +
         box +
