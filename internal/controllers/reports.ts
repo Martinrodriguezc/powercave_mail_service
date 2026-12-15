@@ -71,7 +71,7 @@ const PREVIEW_LIMITS = { subject: 150, title: 120, body: 2000 } as const;
 /**
  * Vista previa del Resumen diario para el editor de Configuración: la misma
  * plantilla del envío, con datos de ejemplo. No envía nada. El nombre del
- * gimnasio sale del token; el logo, del body (solo http/https).
+ * gimnasio sale del token. El diseño nuevo no lleva el logo del gimnasio.
  */
 router.post(
   "/preview/daily_summary",
@@ -88,14 +88,11 @@ router.post(
           message: `${field} must be at most ${PREVIEW_LIMITS[field]} characters`,
         });
     }
-    if (b.logoUrl != null && (typeof b.logoUrl !== "string" || !/^https?:\/\//i.test(b.logoUrl)))
-      return res.status(400).json({ message: "logoUrl must be an http(s) URL" });
     const preview = renderDailySummaryPreview({
       subject: b.subject as string,
       title: b.title as string,
       body: b.body as string,
       gymName: req.user?.gymName || "Tu gimnasio",
-      logoUrl: (b.logoUrl as string | undefined) ?? null,
     });
     return res.status(200).json(preview);
   },

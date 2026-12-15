@@ -123,9 +123,9 @@ export async function sendMail(
     const dashcoreAttachment = DASHCORE_LOGOS.filter((logo) =>
       opts.html?.includes(`cid:${logo.cid}"`),
     ).map((logo) => ({
-      filename: `${logo.cid}.png`,
+      filename: `${logo.cid}${logo.file.slice(logo.file.lastIndexOf("."))}`,
       content: logo.base64,
-      contentType: "image/png",
+      contentType: logo.contentType,
       contentId: logo.cid,
     }));
 

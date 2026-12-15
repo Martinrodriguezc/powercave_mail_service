@@ -52,8 +52,8 @@ All routes are prefixed with `/mail`. Two auth strategies:
 | POST | `/mail/send_reminder` | API Key | Bulk plan expiry reminders + admin report |
 | POST | `/mail/send_discount_email` | None | Single or bulk discount/promo emails |
 | POST | `/mail/send_daily_admin_report` | API Key | Daily admin renewal summary |
-| POST | `/mail/send_daily_summary` | API Key | Daily summary for managers (sales, expirations, maintenances) |
-| POST | `/mail/preview/daily_summary` | JWT (MANAGER/SUPERADMIN) | HTML real del Resumen diario con datos de ejemplo, para la vista previa del editor. No envía nada (`{ subject, title, body, logoUrl? }` → `{ subject, html }`) |
+| POST | `/mail/send_daily_summary` | API Key | Daily summary for managers. Editables `subject`, `title`, `body` más los datos opcionales `greetingName`, `date`, `sales` (`total`, `count`, `lastWeekTotal`, `plans`, `store` null sin tienda, `dailyPasses`), `clients` (`entries`, `newClients`), `expiredToday`, `expiringTomorrow`, `expiringWeek`, `maintenances` (`name`, `quantity`, `condition`, `date`, `overdue`). Un bloque sin datos no se dibuja |
+| POST | `/mail/preview/daily_summary` | JWT (MANAGER/SUPERADMIN) | HTML real del Resumen diario con datos de ejemplo, para la vista previa del editor. No envía nada (`{ subject, title, body }` → `{ subject, html }`; un `logoUrl` se ignora) |
 | POST | `/mail/send_client_notice` | API Key | Avisos a clientes de la UI nueva (`kind`: expiring, expired, inactive), ya personalizados por el backend: `{ kind, notices: [{ to, subject, title, body, publicId?, clientName? }], gymName, logoUrl, ctaUrl?, appStoreLink?, googlePlayLink? }` → `{ results: [{ to, status }], limitReached }` |
 | POST | `/mail/preview/client_notice` | JWT (MANAGER/SUPERADMIN) | HTML real de un aviso a clientes con datos de ejemplo (`{ kind, subject, title, body, logoUrl? }` → `{ subject, html }`). No envía nada |
 | POST | `/mail/send_daily_sales_report` | API Key | Daily sales summary |
@@ -83,7 +83,9 @@ El logo de DashCore vive en `assets/`. El sufijo del archivo nombra el **fondo**
 
 Por eso **los tamaños de tipografía se eligen para el fallback, no para Gemunu**. Gemunu es condensada y tienta a subir el `font-size` para compensar, pero eso rompe el render de la mayoría: el `<h1>` a 32px/`letter-spacing:3px` partía el nombre del gimnasio en dos líneas de 74px de alto en Gmail. A 28px/`ls:2px` entra en una línea para un nombre de largo típico. Para medirlo: `node scripts/preview.mjs <template> "<nombre del gym>"`.
 
-**Excepción: `daily_summary.html` y `client_notice.html` siguen el rediseño, no el estilo oscuro.** Es clara (fondo `#e4e7eb`, tarjeta blanca con radio 20), usa Red Hat Display/Text con fallback a `'Segoe UI'`, el ámbar `#dd920d` del rediseño y el logo `dashcore_logo_light` en el pie. Los colores viven en la constante `DS` de `internal/service/dailySummary/dailySummary.ts`, con los mismos nombres que `tokens.css` del frontend. `renderDailySummaryHTML` recibe dónde apuntan los logos: CID al enviar, URL y data URI en la vista previa.
+**`daily_summary.html` es la plantilla del demo de correos del rediseño** (`Dashcore-Redesign/correos/resumen/`, variante Red Hat): fondo `mail-background.jpg` (CID `mail_background`), isotipo `dashcore-isotipo.png` (CID `dashcore_isotipo`), saludo con el nombre en Newsreader itálica y sin logo del gimnasio. Es la base para migrar el resto de los correos del demo.
+
+**Excepción: `client_notice.html` sigue el primer rediseño, no el estilo oscuro.** Es clara (fondo `#e4e7eb`, tarjeta blanca con radio 20), usa Red Hat Display/Text con fallback a `'Segoe UI'`, el ámbar `#dd920d` del rediseño y el logo `dashcore_logo_light` en el pie. Los colores viven en la constante `DS` de `internal/service/dailySummary/dailySummary.ts`, con los mismos nombres que `tokens.css` del frontend. `renderDailySummaryHTML` recibe dónde apuntan los logos: CID al enviar, URL y data URI en la vista previa.
 
 Para ver una plantilla en el navegador sin enviarla: `node scripts/preview.mjs <template>` → `scripts/preview.html`.
 

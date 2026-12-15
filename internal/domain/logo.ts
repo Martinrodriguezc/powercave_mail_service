@@ -4,11 +4,16 @@ import path from "path";
 // El sufijo nombra el fondo, igual que en el frontend: `-light` es el logo
 // para fondo claro (nota de venta B2B) y el sin sufijo, para fondo oscuro
 // (las 12 plantillas dark). Se leen una vez al arranque, como las plantillas.
+// `dashcore_isotipo` y `mail_background` son del rediseño (resumen diario).
 export const DASHCORE_LOGOS = [
-  { cid: "dashcore_logo", file: "dashcore-logo.png" },
-  { cid: "dashcore_logo_light", file: "dashcore-logo-light.png" },
-].map(({ cid, file }) => ({
+  { cid: "dashcore_logo", file: "dashcore-logo.png", contentType: "image/png" },
+  { cid: "dashcore_logo_light", file: "dashcore-logo-light.png", contentType: "image/png" },
+  { cid: "dashcore_isotipo", file: "dashcore-isotipo.png", contentType: "image/png" },
+  { cid: "mail_background", file: "mail-background.jpg", contentType: "image/jpeg" },
+].map(({ cid, file, contentType }) => ({
   cid,
+  file,
+  contentType,
   base64: fs
     .readFileSync(path.join(__dirname, "../../assets", file))
     .toString("base64"),

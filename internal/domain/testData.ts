@@ -221,20 +221,25 @@ export const TEST_MAILS: Record<string, TestMail> = {
       sendDailySummaryMail(
         {
           to: ctx.to,
-          subject: subject("Tu resumen de hoy"),
-          title: "Así cerró el día",
-          body: "Hola Camila,\n\nHoy vendiste $412.500. Mañana vencen 4 clientes y hoy vencieron 2. Tienes 1 mantenciones pendientes.\n\nRevisa el detalle en DashCore.",
+          subject: subject(`¡Camila, así cerró el día en ${gym(ctx)}! 📊`),
+          title: `Así cerró el día en ${gym(ctx)}.`,
+          body: "Este es tu resumen de hoy. El detalle de cada venta y de cada cliente lo tienes en DashCore.",
           gymName: gym(ctx),
-          logoUrl: logo(ctx),
+          greetingName: "Camila",
           appUrl: "https://app.dashcore.cl",
+          sales: ctx.full
+            ? { total: 412500, count: 14, lastWeekTotal: 380000, plans: 352500, store: 45000, dailyPasses: 15000 }
+            : { total: 0, count: 0, lastWeekTotal: 0, plans: 0, store: null, dailyPasses: 0 },
+          clients: ctx.full ? { entries: 64, newClients: 2 } : { entries: 0, newClients: 0 },
           expiringTomorrow: ctx.full
             ? { total: 4, rows: [{ name: "Camila Rojas", plan: "Mensual Full" }, { name: "Diego Muñoz", plan: "Trimestral" }] }
             : { total: 0, rows: [] },
           expiredToday: ctx.full
-            ? { total: 2, rows: [{ name: "Valentina Soto", plan: "Mensual" }] }
+            ? { total: 1, rows: [{ name: "Valentina Soto", plan: "Mensual" }] }
             : { total: 0, rows: [] },
+          expiringWeek: ctx.full ? 9 : 0,
           maintenances: ctx.full
-            ? { total: 1, rows: [{ name: "Trotadora 3", date: "2026-12-10", overdue: false }] }
+            ? { total: 1, rows: [{ name: "Trotadora 3", quantity: 2, condition: null, date: "2026-12-19", overdue: false }] }
             : { total: 0, rows: [] },
         },
         testContext(),

@@ -1,9 +1,9 @@
 import { sendMail } from "..";
 import type { Mail } from "../../domain/mail";
-import { DASHCORE_LOGOS, getLogoCid } from "../../domain/logo";
+import { DASHCORE_LOGOS } from "../../domain/logo";
 import { dailySummaryTemplate } from "../../domain/templates";
 import { escapeHtml } from "../../../utils/html";
-import { gymFormat, type GymFormat } from "../../domain/format";
+import { formatMoney, gymFormat, type GymFormat } from "../../domain/format";
 import type { MailContext } from "../mailLog";
 
 export const DAILY_SUMMARY_SUBJECT_MAX = 200;
@@ -14,13 +14,35 @@ interface DetailList<T> {
   rows: T[];
 }
 
+export type MachineCondition = "maintenance" | "broken" | null;
+
 export interface DailySummaryMail extends Mail {
   title: string;
   body: string;
   appUrl?: string | null;
-  expiringTomorrow?: DetailList<{ name: string; plan: string }>;
+  /** Nombre del manager para el saludo. Sin él, "equipo". */
+  greetingName?: string | null;
+  sales?: {
+    total: number;
+    count: number;
+    lastWeekTotal: number;
+    plans: number;
+    /** null si el gimnasio no vende productos (módulos de tienda apagados). */
+    store: number | null;
+    dailyPasses: number;
+  };
+  clients?: { entries: number; newClients: number };
   expiredToday?: DetailList<{ name: string; plan: string }>;
-  maintenances?: DetailList<{ name: string; date: string; overdue: boolean }>;
+  expiringTomorrow?: DetailList<{ name: string; plan: string }>;
+  expiringWeek?: number;
+  maintenances?: DetailList<{
+    name: string;
+    quantity?: number;
+    condition?: MachineCondition;
+    /** Próxima mantención (YYYY-MM-DD) o null. */
+    date: string | null;
+    overdue: boolean;
+  }>;
   /** Fecha local del resumen (YYYY-MM-DD). Sin ella, hoy en la zona del gimnasio. */
   date?: string | null;
   locale?: string | null;
@@ -40,12 +62,6 @@ export function validateDailySummary(body: unknown): string | null {
   return null;
 }
 
-const rowsOf = <T>(list?: DetailList<T>): { rows: T[]; total: number } => {
-  const rows = Array.isArray(list?.rows) ? list!.rows : [];
-  const total = Number.isFinite(list?.total) ? Math.max(list!.total, rows.length) : rows.length;
-  return { rows, total };
-};
-
 // Colores del tema claro del rediseño (tokens.css). El correo no lee CSS
 // variables: van fijos aquí, con el mismo nombre que en el front.
 export const DS = {
@@ -55,126 +71,224 @@ export const DS = {
   line: "#eceef2",
   surface: "#f6f7f9",
   accent: "#dd920d",
+  accentText: "#a86a00",
   onAccent: "#0e1015",
   warn: "#b87607",
   bad: "#d33a47",
   info: "#3f6fc8",
 } as const;
 
-export const FONT_TITLE = "'Red Hat Display','Segoe UI',Helvetica,Arial,sans-serif";
+const FALLBACK = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif";
+export const FONT_TITLE = `'Red Hat Display',${FALLBACK}`;
+const FONT_TEXT = `'Red Hat Text',${FALLBACK}`;
+const FONT_SERIF = "'Newsreader',ui-serif,'New York',Georgia,'Times New Roman',serif";
 
-/**
- * Un bloque de detalle como RowList del rediseño: punto de color con el
- * título y el total (Badge), y filas con el nombre a la izquierda y el
- * detalle a la derecha.
- */
-function renderBlock(opts: {
-  heading: string;
-  dot: string;
-  total: number;
-  rows: { left: string; right: string; rightColor?: string }[];
-}): string {
-  if (opts.rows.length === 0) return "";
-  const more = opts.total - opts.rows.length;
-  const rows = opts.rows
-    .map(
-      (row, i) => `<tr>
-          <td style="padding:11px 0; font-size:14px; font-weight:600; color:${DS.text}; border-top:${i === 0 ? "none" : `1px solid ${DS.line}`};">${escapeHtml(row.left)}</td>
-          <td align="right" style="padding:11px 0 11px 12px; font-size:13px; color:${row.rightColor ?? DS.text3}; border-top:${i === 0 ? "none" : `1px solid ${DS.line}`}; white-space:nowrap;">${escapeHtml(row.right)}</td>
-        </tr>`,
-    )
-    .join("");
-  return `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin:0 0 14px; background-color:${DS.surface}; border:1px solid ${DS.line}; border-radius:14px;">
-      <tr>
-        <td style="padding:16px 20px 6px;">
-          <p style="margin:0 0 4px; font-size:13px; font-weight:700; color:${DS.text};"><span style="color:${opts.dot}; font-size:12px;">&#9679;</span>&nbsp; ${escapeHtml(opts.heading)} <span style="color:${DS.text3}; font-weight:600;">· ${opts.total}</span></p>
-          <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:collapse;">${rows}</table>
-          ${more > 0 ? `<p style="margin:2px 0 12px; font-size:12px; color:${DS.text3};">y ${more} más en DashCore</p>` : `<div style="height:8px; line-height:8px;">&nbsp;</div>`}
-        </td>
-      </tr>
-    </table>`;
-}
+const FOOTER_LINKS = [
+  { label: "Ayuda", href: "https://dashcore.cl" },
+  { label: "Términos", href: "https://dashcore.cl" },
+  { label: "Privacidad", href: "https://www.dashcore.cl/pol%C3%ADtica-de-privacidad" },
+];
 
-/** Dónde apuntan las imágenes: CID adjunto al enviar, URL o data URI en la vista previa. */
+/** Dónde apuntan las imágenes: CID adjunto al enviar, data URI en la vista previa. */
 export interface DailySummaryAssets {
-  gymLogoSrc: string | null;
-  dashcoreLogoSrc: string;
+  isotipoSrc: string;
+  backgroundSrc: string;
 }
 
-const mailAssets = (opts: DailySummaryMail): DailySummaryAssets => ({
-  gymLogoSrc:
-    typeof opts.logoUrl === "string" && opts.logoUrl.trim() !== ""
-      ? `cid:${getLogoCid(opts.gymName)}`
-      : null,
-  // Variante para fondo claro: el pie va sobre el gris del rediseño.
-  dashcoreLogoSrc: "cid:dashcore_logo_light",
-});
-
-const longDate = (iso: string | null | undefined, fmt: GymFormat): string => {
-  const date = iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date();
-  const text = new Intl.DateTimeFormat(fmt.locale, {
-    timeZone: iso ? "UTC" : fmt.timeZone,
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(date);
-  return text.charAt(0).toUpperCase() + text.slice(1);
+const MAIL_ASSETS: DailySummaryAssets = {
+  isotipoSrc: "cid:dashcore_isotipo",
+  backgroundSrc: "cid:mail_background",
 };
 
-export function renderDailySummaryHTML(
-  opts: DailySummaryMail,
-  assets: DailySummaryAssets = mailAssets(opts),
-): string {
+const NUMBER_WORDS = ["", "Un", "Dos", "Tres", "Cuatro", "Cinco", "Seis", "Siete", "Ocho", "Nueve", "Diez"];
+
+// El payload viene del backend, pero un dato malo no puede tumbar el correo ni imprimir NaN.
+const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const rowsOf = <T>(list?: DetailList<T>): T[] => (Array.isArray(list?.rows) ? list!.rows : []);
+const totalOf = (list?: DetailList<unknown>) => Math.max(num(list?.total), rowsOf(list).length);
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const spanish = (fmt: GymFormat) => (fmt.locale.toLowerCase().startsWith("es") ? fmt.locale : "es");
+
+/** El día del resumen a mediodía UTC, para leerle el día de la semana sin correrse de fecha. */
+const summaryDay = (iso: string | null | undefined, fmt: GymFormat): Date => {
+  if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return new Date(`${iso}T12:00:00Z`);
+  const key = new Intl.DateTimeFormat("en-CA", { timeZone: fmt.timeZone }).format(new Date());
+  return new Date(`${key}T12:00:00Z`);
+};
+
+const weekday = (date: Date, fmt: GymFormat) =>
+  new Intl.DateTimeFormat(spanish(fmt), { timeZone: "UTC", weekday: "long" }).format(date);
+
+/** "Sábado 19". */
+const weekdayAndDay = (iso: string, fmt: GymFormat) => {
+  const date = new Date(`${iso}T12:00:00Z`);
+  return capitalize(`${weekday(date, fmt)} ${date.getUTCDate()}`);
+};
+
+/** "61% más que el miércoles pasado", o null sin semana pasada con qué comparar. */
+const comparison = (sales: NonNullable<DailySummaryMail["sales"]>, day: Date, fmt: GymFormat): string | null => {
+  const total = num(sales.total);
+  const last = num(sales.lastWeekTotal);
+  if (last <= 0) return null;
+  const pct = Math.round((Math.abs(total - last) / last) * 100);
+  const when = `el ${weekday(day, fmt)} pasado`;
+  if (pct === 0) return `igual que ${when}`;
+  return `${pct}% ${total > last ? "más" : "menos"} que ${when}`;
+};
+
+/** "Matías González y Diego Silva" o "Valentina Díaz, Camila Rojas, Tomás Araya y 2 más". */
+const nameList = (names: string[], total: number): string => {
+  const shown = names.slice(0, 3);
+  const rest = Math.max(total, names.length) - shown.length;
+  if (rest > 0) return `${shown.join(", ")} y ${rest} más`;
+  if (shown.length <= 1) return shown.join("");
+  return `${shown.slice(0, -1).join(", ")} y ${shown[shown.length - 1]}`;
+};
+
+const LINE = "border-bottom:1px dotted rgba(14,16,21,.22)";
+
+const heading = (text: string, first: boolean) =>
+  `<div style="padding-top:${first ? 0 : 22}px;font-family:${FONT_TEXT};font-size:12px;line-height:16px;font-weight:700;color:${DS.accentText};padding-bottom:4px">${escapeHtml(text)}</div>`;
+
+interface Row {
+  label: string;
+  value: string;
+  valueColor?: string;
+  /** Nombres bajo la fila, a todo el ancho. */
+  names?: string;
+}
+
+const rowHtml = (row: Row): string => {
+  const pad = row.names ? "9px 0 3px" : "9px 0";
+  const line = row.names ? "" : `${LINE};`;
+  const main = `<tr>
+          <td class="tk-l" style="padding:${pad};${line}font-family:${FONT_TEXT};font-size:13px;line-height:18px;color:${DS.text3}">${escapeHtml(row.label)}</td>
+          <td class="tk-v" align="right" style="padding:${pad};${line}padding-left:14px;font-family:${FONT_TEXT};font-size:13.5px;line-height:18px;font-weight:700;color:${row.valueColor ?? DS.text};text-align:right;white-space:nowrap">${escapeHtml(row.value)}</td></tr>`;
+  if (!row.names) return main;
+  return `${main}<tr>
+          <td colspan="2" class="tk-n" style="padding:0 0 9px;${LINE};font-family:${FONT_TEXT};font-size:13px;line-height:19px;color:${DS.text2}">${escapeHtml(row.names)}</td></tr>`;
+};
+
+const rowsTable = (rows: Row[]) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows.map(rowHtml).join("")}</table>`;
+
+/** Una fila de vencimientos: el nombre si es uno solo, el total y los nombres debajo si son varios. */
+const expiringRow = (one: string, many: string, list?: DetailList<{ name: string }>): Row | null => {
+  const total = totalOf(list);
+  if (total === 0) return null;
+  const names = rowsOf(list).map((r) => String(r?.name ?? ""));
+  if (total === 1 && names.length === 1) return { label: one, value: names[0]! };
+  return { label: many, value: plural(total, "cliente", "clientes"), ...(names.length > 0 && { names: nameList(names, total) }) };
+};
+
+function renderStats(opts: DailySummaryMail, fmt: GymFormat, day: Date): string {
+  const blocks: string[] = [];
+  const sales = opts.sales;
+  if (sales && Number.isFinite(sales.total)) {
+    const vs = comparison(sales, day, fmt);
+    const rows: Row[] = [{ label: "Planes", value: formatMoney(num(sales.plans), fmt) }];
+    if (typeof sales.store === "number") rows.push({ label: "Tienda", value: formatMoney(num(sales.store), fmt) });
+    if (num(sales.dailyPasses) > 0) rows.push({ label: "Pases diarios", value: formatMoney(num(sales.dailyPasses), fmt) });
+    blocks.push(`${heading("Ventas de hoy", true)}<div class="spot big" style="font-family:${FONT_TITLE};font-size:38px;line-height:44px;font-weight:400;letter-spacing:-.03em;color:${DS.text};padding-top:4px">${escapeHtml(formatMoney(sales.total, fmt))}</div>
+        <div style="font-family:${FONT_TEXT};font-size:13px;line-height:18px;color:${DS.text3};padding:2px 0 8px">${escapeHtml([plural(num(sales.count), "venta", "ventas"), vs].filter(Boolean).join(" · "))}</div>
+        ${rowsTable(rows)}`);
+  }
+
+  const clientRows: Row[] = [];
+  if (opts.clients) {
+    clientRows.push({ label: "Ingresos al gimnasio", value: String(num(opts.clients.entries)) });
+    clientRows.push({ label: "Clientes nuevos", value: String(num(opts.clients.newClients)) });
+  }
+  const today = expiringRow("Vence hoy", "Vencen hoy", opts.expiredToday);
+  const tomorrow = expiringRow("Vence mañana", "Vencen mañana", opts.expiringTomorrow);
+  if (today) clientRows.push(today);
+  if (tomorrow) clientRows.push(tomorrow);
+  const week = num(opts.expiringWeek);
+  if (week > 0) clientRows.push({ label: "Vencen esta semana", value: plural(week, "cliente", "clientes") });
+  if (clientRows.length > 0) blocks.push(`${heading("Clientes", blocks.length === 0)}\n        ${rowsTable(clientRows)}`);
+
+  const machines = rowsOf(opts.maintenances);
+  if (machines.length > 0) {
+    const rows = machines.map((m): Row => {
+      const label = m.quantity && m.quantity > 1 ? `${m.name} (×${m.quantity})` : m.name;
+      if (m.condition === "maintenance") return { label, value: "En mantención", valueColor: DS.accentText };
+      if (m.condition === "broken") return { label, value: "Fuera de servicio", valueColor: DS.accentText };
+      if (m.overdue) return { label, value: "Atrasada", valueColor: DS.bad };
+      return { label, value: typeof m.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(m.date) ? weekdayAndDay(m.date, fmt) : "" };
+    });
+    const more = num(opts.maintenances?.total) - machines.length;
+    if (more > 0) rows.push({ label: `y ${more} más en DashCore`, value: "" });
+    blocks.push(`${heading("Mantenciones", blocks.length === 0)}\n        ${rowsTable(rows)}`);
+  }
+
+  if (blocks.length === 0) return "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4F5F7" style="background:#F4F5F7;border-radius:16px">
+      <tr><td class="tk" style="padding:18px 20px 12px">${blocks.join("")}</td></tr></table>`;
+}
+
+/** "Vendiste $835.460, un 61% más que el miércoles pasado. Un plan vence mañana." */
+function preheader(opts: DailySummaryMail, fmt: GymFormat, day: Date): string {
+  const parts: string[] = [];
+  if (opts.sales && Number.isFinite(opts.sales.total)) {
+    const vs = comparison(opts.sales, day, fmt);
+    parts.push(`Vendiste ${formatMoney(opts.sales.total, fmt)}${vs ? `, ${vs.startsWith("igual") ? "" : "un "}${vs}` : ""}.`);
+  }
+  const tomorrow = totalOf(opts.expiringTomorrow);
+  if (tomorrow > 0) {
+    const n = NUMBER_WORDS[tomorrow] ?? String(tomorrow);
+    parts.push(tomorrow === 1 ? `${n} plan vence mañana.` : `${n} planes vencen mañana.`);
+  }
+  return parts.join(" ") || opts.title;
+}
+
+/**
+ * La primera aparición del nombre del gimnasio en el título va en la serif
+ * itálica del rediseño. Se busca en el texto sin escapar, para no partir una entidad.
+ */
+const titleHtml = (title: string, gymName: string): string => {
+  const name = gymName.trim();
+  const at = name ? title.indexOf(name) : -1;
+  if (at < 0) return escapeHtml(title);
+  const em = `<em style="font-family:${FONT_SERIF};font-style:italic;font-weight:500;font-size:1.1em;letter-spacing:-.005em;color:${DS.accentText};white-space:nowrap">${escapeHtml(name)}</em>`;
+  return escapeHtml(title.slice(0, at)) + em + escapeHtml(title.slice(at + name.length));
+};
+
+export function renderDailySummaryHTML(opts: DailySummaryMail, assets: DailySummaryAssets = MAIL_ASSETS): string {
+  const fmt = gymFormat(opts);
+  const day = summaryDay(opts.date, fmt);
   const gymName = opts.gymName ?? "";
-  const lines = String(opts.body).split(/\r?\n/).filter((line) => line.trim() !== "");
-  const body = lines
+  const body = String(opts.body)
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== "")
     .map(
       (line) =>
-        `<p style="margin:0 0 12px; font-size:15px; line-height:1.6; color:${DS.text2};">${escapeHtml(line)}</p>`,
+        `<p class="lead" style="margin:0 0 18px;font-family:${FONT_TEXT};font-size:17px;line-height:27px;color:${DS.text}">${escapeHtml(line)}</p>`,
     )
     .join("");
-
-  const tomorrow = rowsOf(opts.expiringTomorrow);
-  const today = rowsOf(opts.expiredToday);
-  const maint = rowsOf(opts.maintenances);
   const appUrl = typeof opts.appUrl === "string" && /^https?:\/\//i.test(opts.appUrl) ? opts.appUrl : null;
 
   const replacements: Record<string, string> = {
-    gymName: escapeHtml(gymName),
-    title: escapeHtml(opts.title),
-    year: String(new Date().getFullYear()),
-    DATE: escapeHtml(longDate(opts.date, gymFormat(opts))),
-    PREHEADER: escapeHtml(lines.slice(1, 2).join(" ") || opts.title),
+    SUBJECT: escapeHtml(opts.subject),
+    PREHEADER: escapeHtml(preheader(opts, fmt, day)),
+    BACKGROUND: escapeHtml(assets.backgroundSrc),
+    ISOTIPO: escapeHtml(assets.isotipoSrc),
+    FONT_TITLE,
+    FONT_TEXT,
+    FONT_SERIF,
+    GREETING_NAME: escapeHtml(opts.greetingName?.trim() || "equipo"),
+    TITLE: titleHtml(opts.title, gymName),
     BODY: body,
-    GYM_LOGO: assets.gymLogoSrc
-      ? `<td valign="middle" style="padding-right:12px; line-height:0;"><img src="${escapeHtml(assets.gymLogoSrc)}" alt="" width="40" height="40" border="0" style="display:block; width:40px; height:40px; border-radius:12px; object-fit:cover; outline:none;"></td>`
+    STATS: renderStats(opts, fmt, day),
+    APP_LINK: appUrl
+      ? `<p class="acts" style="margin:24px 0 0;font-family:${FONT_TEXT};font-size:15px;line-height:22px"><a class="lnk" href="${escapeHtml(appUrl)}" target="_blank" style="font-weight:700;color:${DS.text};text-decoration:underline;text-decoration-color:${DS.accent};text-decoration-thickness:2px;text-underline-offset:6px">Ver el detalle en DashCore</a><span style="color:${DS.accent};font-weight:700">&nbsp;&nbsp;↗</span></p>`
       : "",
-    DASHCORE_LOGO: escapeHtml(assets.dashcoreLogoSrc),
-    EXPIRING_TOMORROW: renderBlock({
-      heading: "Vencen mañana",
-      dot: DS.warn,
-      total: tomorrow.total,
-      rows: tomorrow.rows.map((r) => ({ left: r.name, right: r.plan })),
-    }),
-    EXPIRED_TODAY: renderBlock({
-      heading: "Vencieron hoy",
-      dot: DS.bad,
-      total: today.total,
-      rows: today.rows.map((r) => ({ left: r.name, right: r.plan })),
-    }),
-    MAINTENANCES: renderBlock({
-      heading: "Mantenciones próximas",
-      dot: DS.info,
-      total: maint.total,
-      rows: maint.rows.map((r) => ({
-        left: r.name,
-        right: r.overdue ? `${r.date} · atrasada` : r.date,
-        ...(r.overdue && { rightColor: DS.bad }),
-      })),
-    }),
-    APP_BUTTON: appUrl
-      ? `<table cellpadding="0" cellspacing="0" role="presentation"><tr><td style="background-color:${DS.accent}; border-radius:12px;"><a href="${escapeHtml(appUrl)}" style="display:inline-block; padding:12px 24px; font-family:${FONT_TITLE}; font-size:14px; font-weight:700; color:${DS.onAccent}; text-decoration:none;">Abrir DashCore</a></td></tr></table>`
-      : "",
+    FOOTER_LINKS: FOOTER_LINKS.map(
+      (l) =>
+        `<a class="fl" href="${l.href}" target="_blank" style="margin:0 11px;font-family:${FONT_TEXT};font-size:13px;line-height:20px;font-weight:500;color:#424856;text-decoration:underline;text-decoration-color:#B4BAC5;text-decoration-thickness:1px;text-underline-offset:5px">${l.label}</a>`,
+    ).join(""),
+    GYM_NAME: escapeHtml(gymName || "tu gimnasio"),
   };
 
   return dailySummaryTemplate.replace(/\{\{(\w+)\}\}/g, (match, key: string) =>
@@ -186,25 +300,26 @@ export const sendDailySummaryMail = async (opts: DailySummaryMail, ctx: MailCont
   const problem = validateDailySummary(opts);
   if (problem) throw new Error(problem);
 
+  // Sin logoUrl: el diseño nuevo no lleva el logo del gimnasio y sendMail lo
+  // adjuntaría igual, colgando sin referencia.
   await sendMail(
     {
       to: opts.to,
       subject: opts.subject,
       html: renderDailySummaryHTML(opts),
-      logoUrl: opts.logoUrl ?? undefined,
       gymName: opts.gymName ?? undefined,
     },
     { log: { context: ctx, mailType: "daily_summary" } },
   );
 };
 
-// Datos de ejemplo de la vista previa: los mismos que muestra el front (demo `M1`).
+// Datos de ejemplo de la vista previa: los mismos del demo del rediseño.
 const PREVIEW_VARIABLES = (gymName: string): Record<string, string> => ({
-  nombre: "Camila",
+  nombre: "Rodrigo",
   gimnasio: gymName,
-  ventas_hoy: "$412.500",
-  por_vencer: "4",
-  vencidos: "2",
+  ventas_hoy: "$835.460",
+  por_vencer: "1",
+  vencidos: "1",
   mantenciones: "3",
 });
 
@@ -213,25 +328,23 @@ export interface DailySummaryPreviewInput {
   title: string;
   body: string;
   gymName: string;
-  logoUrl?: string | null;
 }
 
+const dataUri = (cid: string) => {
+  const image = DASHCORE_LOGOS.find((l) => l.cid === cid)!;
+  return `data:${image.contentType};base64,${image.base64}`;
+};
+
 /**
- * El correo tal cual se enviaría, con datos de ejemplo. Las imágenes van
- * visibles (URL del logo y data URI de DashCore) porque no hay adjuntos.
+ * El correo tal cual se enviaría, con datos de ejemplo. Las imágenes van como
+ * data URI porque no hay adjuntos.
  */
 export function renderDailySummaryPreview(input: DailySummaryPreviewInput): {
   subject: string;
   html: string;
 } {
   const vars = PREVIEW_VARIABLES(input.gymName);
-  const fill = (text: string) =>
-    text.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match);
-  const logo =
-    typeof input.logoUrl === "string" && /^https?:\/\//i.test(input.logoUrl.trim())
-      ? input.logoUrl.trim()
-      : null;
-  const dashcore = DASHCORE_LOGOS.find((l) => l.cid === "dashcore_logo_light")!;
+  const fill = (text: string) => text.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match);
   const html = renderDailySummaryHTML(
     {
       to: "preview@dashcore.cl",
@@ -239,33 +352,29 @@ export function renderDailySummaryPreview(input: DailySummaryPreviewInput): {
       title: fill(input.title),
       body: fill(input.body),
       gymName: input.gymName,
-      logoUrl: logo,
+      greetingName: vars.nombre,
       appUrl: "https://app.dashcore.cl",
-      expiringTomorrow: {
-        total: 4,
-        rows: [
-          { name: "Benjamín Soto", plan: "Mensual Full" },
-          { name: "Josefa Fuentes", plan: "Trimestral" },
-          { name: "Diego Rojas", plan: "Mensual Estudiante" },
-        ],
-      },
-      expiredToday: {
-        total: 2,
-        rows: [
-          { name: "Valentina Díaz", plan: "Semanal" },
-          { name: "Tomás Muñoz", plan: "Mensual Full" },
-        ],
-      },
+      sales: { total: 835460, count: 25, lastWeekTotal: 518920, plans: 698000, store: 107460, dailyPasses: 30000 },
+      clients: { entries: 87, newClients: 3 },
+      expiredToday: { total: 1, rows: [{ name: "Matías González", plan: "Mensual Full" }] },
+      expiringTomorrow: { total: 1, rows: [{ name: "Valentina Díaz", plan: "Trimestral" }] },
+      expiringWeek: 8,
       maintenances: {
         total: 3,
         rows: [
-          { name: "Trotadora Life Fitness", date: "2026-12-04", overdue: true },
-          { name: "Bicicleta Spinning 3", date: "2026-12-10", overdue: false },
-          { name: "Prensa de piernas", date: "2026-12-12", overdue: false },
+          { name: "Cinta Matrix T50", quantity: 1, condition: "maintenance", date: null, overdue: false },
+          { name: "Elíptica Life Fitness", quantity: 1, condition: "broken", date: null, overdue: false },
+          { name: "Remo Concept2", quantity: 4, condition: null, date: nextSaturday(), overdue: false },
         ],
       },
     },
-    { gymLogoSrc: logo, dashcoreLogoSrc: `data:image/png;base64,${dashcore.base64}` },
+    { isotipoSrc: dataUri("dashcore_isotipo"), backgroundSrc: dataUri("mail_background") },
   );
   return { subject: fill(input.subject), html };
 }
+
+const nextSaturday = (): string => {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + ((6 - d.getUTCDay() + 7) % 7 || 7));
+  return d.toISOString().slice(0, 10);
+};

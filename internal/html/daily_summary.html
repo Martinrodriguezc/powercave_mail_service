@@ -1,99 +1,85 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
 <head>
-  <meta charset="UTF-8">
-  <title>{{title}} | {{gymName}}</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <!-- Tipografías del rediseño (Red Hat). Cargan en Apple Mail, iOS y Samsung; el resto usa el fallback. -->
-  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- Plantilla clara, como el tema claro del rediseño: se declara para que Gmail no la invierta a medias. -->
-  <meta name="color-scheme" content="light">
-  <meta name="supported-color-schemes" content="light">
-  <style>
-    :root { color-scheme: light; supported-color-schemes: light; }
-    @media (max-width: 620px) {
-      .ds-pad { padding-left: 22px !important; padding-right: 22px !important; }
-      .ds-title { font-size: 26px !important; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light">
+<title>{{SUBJECT}}</title>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;700&family=Red+Hat+Text:wght@400;500;700&family=Newsreader:ital,opsz,wght@1,6..72,500&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: light only; supported-color-schemes: light; }
+  body { margin:0; padding:0; -webkit-text-size-adjust:100%; }
+  .lnk:hover { text-decoration-thickness:3px !important; }
+  .fl:hover { text-decoration-color:#DD920D !important; color:#0E1015 !important; }
+  @media (max-width: 620px) {
+    .stage { padding:22px 12px 30px !important; }
+    .brandrow { padding:0 6px 30px !important; }
+    .hi { padding:0 6px !important; }
+    .hello { font-size:40px !important; line-height:44px !important; }
+    .hello em { font-size:45px !important; }
+    .ttl { font-size:26px !important; line-height:31px !important; }
+    .cardwrap { padding-top:24px !important; }
+    .card { padding:22px 20px 24px !important; }
+    .lead { font-size:16.5px !important; line-height:26px !important; }
+    .tk { padding:14px 16px 6px !important; }
+    .tk-v { font-size:13px !important; }
+    .foot { padding:26px 8px 0 !important; }
+    .fl { display:inline-block !important; padding:8px 0 !important; }
+    .spot.big { font-size:34px !important; line-height:40px !important; }
+  }
+</style>
 </head>
-<body style="margin:0; padding:0; background-color:#e4e7eb; font-family:'Red Hat Text','Segoe UI',Helvetica,Arial,sans-serif; color:#0e1015;">
+<body style="margin:0;padding:0;background:#E9EBEE">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all">{{PREHEADER}}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#E9EBEE" background="{{BACKGROUND}}" style="background-color:#E9EBEE;background-image:url('{{BACKGROUND}}');background-size:cover;background-position:center top">
+<tr><td align="center" class="stage" style="padding:44px 16px 48px">
+  <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px">
 
-  <!-- Preheader: lo que se ve junto al asunto en la bandeja. -->
-  <div style="display:none; max-height:0; overflow:hidden; font-size:1px; line-height:1px; color:#e4e7eb; mso-hide:all;">
-    {{PREHEADER}}
-  </div>
+    <tr><td class="brandrow" style="padding:0 4px 40px">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="30" style="width:30px"><img src="{{ISOTIPO}}" width="30" alt="" style="display:block;border:0;width:30px;height:auto"></td>
+        <td style="padding-left:8px;font-family:{{FONT_TEXT}};font-size:18px;font-weight:400;color:#0E1015;letter-spacing:-.01em">Dash<span style="color:#DD920D">Core</span></td></tr></table>
+    </td></tr>
 
-  <table width="100%" bgcolor="#e4e7eb" style="background-color:#e4e7eb;" cellpadding="0" cellspacing="0" role="presentation">
-    <tr>
-      <td align="center" style="padding:32px 14px;">
+    <tr><td class="hi" style="padding:0 4px">
+      <h1 class="hello" style="margin:0;font-family:{{FONT_TITLE}};font-size:56px;line-height:58px;font-weight:400;letter-spacing:-.035em;color:#0E1015">¡Hola, <em style="font-family:{{FONT_SERIF}};font-style:italic;font-weight:500;font-size:62px;letter-spacing:-.01em;color:#A86A00">{{GREETING_NAME}}</em>!</h1>
+    </td></tr>
 
-        <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px; width:100%;">
+    <tr><td class="cardwrap" style="padding-top:30px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="background:#FFFFFF;background:rgba(255,255,255,.92);border-radius:22px;border:1px solid #FFFFFF;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 24px 48px -28px rgba(28,34,48,.42)">
+        <tr><td class="card" style="padding:30px 36px 32px">
 
-          <!-- Tarjeta (como Glass/Card del rediseño: superficie clara, borde suave, radio 20). -->
-          <tr>
-            <td style="background-color:#ffffff; border:1px solid #d9dde3; border-radius:20px; overflow:hidden;">
+          <div style="width:28px;height:3px;border-radius:2px;background:#DD920D;margin:0 0 20px;font-size:0;line-height:0">&nbsp;</div>
 
-              <!-- Encabezado: logo y nombre del gimnasio, con la etiqueta del correo. -->
-              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                <tr>
-                  <td class="ds-pad" style="padding:26px 36px 22px; border-bottom:1px solid #eceef2;">
-                    <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                      <tr>
-                        <td valign="middle">
-                          <table cellpadding="0" cellspacing="0" role="presentation">
-                            <tr>
-                              {{GYM_LOGO}}
-                              <td valign="middle" style="font-family:'Red Hat Display','Segoe UI',Helvetica,Arial,sans-serif; font-size:16px; font-weight:700; color:#0e1015; letter-spacing:-0.01em;">{{gymName}}</td>
-                            </tr>
-                          </table>
-                        </td>
-                        <td valign="middle" align="right" style="font-size:11px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:#a76b06; white-space:nowrap;">Resumen diario</td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
+          <h2 class="ttl" style="margin:0 0 14px;font-family:{{FONT_TITLE}};font-size:30px;line-height:36px;font-weight:400;letter-spacing:-.025em;color:#0E1015">{{TITLE}}</h2>
+          {{BODY}}
+          {{STATS}}
+          {{APP_LINK}}
 
-              <!-- Cuerpo -->
-              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                <tr>
-                  <td class="ds-pad" style="padding:30px 36px 8px;">
-                    <p style="margin:0 0 6px; font-size:12px; font-weight:600; color:#767d8d;">{{DATE}}</p>
-                    <h1 class="ds-title" style="margin:0 0 18px; font-family:'Red Hat Display','Segoe UI',Helvetica,Arial,sans-serif; font-size:30px; line-height:1.1; font-weight:800; letter-spacing:-0.02em; color:#0e1015;">{{title}}</h1>
-                    {{BODY}}
-                  </td>
-                </tr>
-                <tr>
-                  <td class="ds-pad" style="padding:10px 36px 6px;">
-                    {{EXPIRING_TOMORROW}}
-                    {{EXPIRED_TODAY}}
-                    {{MAINTENANCES}}
-                  </td>
-                </tr>
-                <tr>
-                  <td class="ds-pad" align="left" style="padding:8px 36px 34px;">
-                    {{APP_BUTTON}}
-                  </td>
-                </tr>
-              </table>
+          <div style="height:26px;line-height:26px">&nbsp;</div>
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td width="36" valign="middle" style="width:36px"><div style="width:36px;height:36px;border-radius:18px;background:#F1F2F4;text-align:center;line-height:36px"><img src="{{ISOTIPO}}" width="24" alt="" style="display:inline-block;vertical-align:middle;border:0;width:24px;height:auto"></div></td>
+        <td valign="middle" style="padding-left:12px">
+          <div style="font-family:{{FONT_TEXT}};font-size:15px;line-height:19px;font-weight:700;color:#0E1015">Equipo DashCore</div>
+          <div style="font-family:{{FONT_TEXT}};font-size:13px;line-height:18px;color:#767D8D">dashcore.cl</div>
+        </td></tr></table>
+        </td></tr>
+      </table>
+    </td></tr>
 
-            </td>
-          </tr>
+    <tr><td align="center" class="foot" style="padding:30px 10px 0;font-family:{{FONT_TEXT}};font-size:12.5px;line-height:19px;color:#767D8D;text-align:center">
+      <div>{{FOOTER_LINKS}}</div>
+      <div style="padding-top:14px"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto"><tr>
+            <td width="18" style="width:18px"><img src="{{ISOTIPO}}" width="18" alt="" style="display:block;border:0;width:18px;height:auto"></td>
+            <td style="font-family:{{FONT_TEXT}};font-size:13px;color:#0E1015;padding-left:6px">Dash<span style="color:#DD920D">Core</span></td></tr></table>
+          <div style="padding-top:8px">DashCore SpA · Santiago, Chile</div></div>
+      <div style="padding-top:4px">Te escribimos porque tienes activado el resumen diario de {{GYM_NAME}}. Lo cambias en Configuración › Mails automáticos.</div>
+    </td></tr>
 
-          <!-- Pie: DashCore -->
-          <tr>
-            <td align="center" style="padding:24px 16px 8px;">
-              <img src="{{DASHCORE_LOGO}}" alt="DashCore" width="120" border="0" style="display:block; margin:0 auto 10px; width:120px; height:auto; outline:none; text-decoration:none;">
-              <p style="margin:0 0 4px; font-size:12px; color:#767d8d;">Enviado con DashCore a los managers de {{gymName}}.</p>
-              <p style="margin:0; font-size:11px; color:#9aa0ad;">&copy; {{year}} DashCore</p>
-            </td>
-          </tr>
-
-        </table>
-      </td>
-    </tr>
   </table>
-
+</td></tr>
+</table>
 </body>
 </html>
