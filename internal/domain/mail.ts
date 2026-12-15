@@ -117,6 +117,11 @@ export interface ClientAppInvitationMail extends Mail {
   googlePlayBadgeUrl?: string | null;
   appStoreLink?: string | null;
   googlePlayLink?: string | null;
+  /** Diseño nuevo: el backend los manda solo a gyms con la UI nueva. */
+  greetingName?: string | null;
+  gymAddress?: string | null;
+  isotipoUrl?: string | null;
+  backgroundUrl?: string | null;
 }
 
 export interface AthleteAppInvitationMail extends Mail {

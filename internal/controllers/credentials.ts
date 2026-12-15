@@ -106,6 +106,10 @@ router.post("/send_client_app_invitation", requireApiKey, async (req, res) => {
     googlePlayBadgeUrl,
     appStoreLink,
     googlePlayLink,
+    greetingName,
+    gymAddress,
+    isotipoUrl,
+    backgroundUrl,
   } = req.body;
 
   if (!to || !tempPassword || !gymName || !gymSlug) {
@@ -129,6 +133,10 @@ router.post("/send_client_app_invitation", requireApiKey, async (req, res) => {
       googlePlayBadgeUrl: googlePlayBadgeUrl ?? null,
       appStoreLink: appStoreLink ?? null,
       googlePlayLink: googlePlayLink ?? null,
+      greetingName: greetingName ?? null,
+      gymAddress: gymAddress ?? null,
+      isotipoUrl: isotipoUrl ?? null,
+      backgroundUrl: backgroundUrl ?? null,
     }, resolveMailContext(req.body));
 
     logger.success("Client app invitation email sent", { email: to });

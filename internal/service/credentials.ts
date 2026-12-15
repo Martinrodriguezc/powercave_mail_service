@@ -20,6 +20,7 @@ import { sendMail, resend, withTimeout, RESEND_TIMEOUT_MS } from "./mail";
 import { checkQuota, logMail, type MailContext } from "./mailLog";
 import { createServiceLogger } from "../../utils/logger";
 import { escapeHtml } from "../../utils/html";
+import { httpUrl, invitationSubject, renderClientAppInvitationHTML } from "./appInvitation/appInvitation";
 
 const logger = createServiceLogger("credentials-bulk");
 
@@ -110,17 +111,44 @@ export function composeClientAppInvitationHtml(
     .replace(/\{\{year\}\}/g, new Date().getFullYear().toString());
 }
 
+/**
+ * Las imágenes del diseño nuevo, si llegaron las dos. El backend las manda
+ * únicamente a gyms con la UI nueva: sin ellas sale la invitación de siempre.
+ */
+const redesignAssets = (opts: Omit<ClientAppInvitationMail, "subject">) => {
+  const isotipoSrc = httpUrl(opts.isotipoUrl);
+  const backgroundSrc = httpUrl(opts.backgroundUrl);
+  return isotipoSrc && backgroundSrc ? { isotipoSrc, backgroundSrc } : null;
+};
+
+const invitationMailSubject = (opts: Omit<ClientAppInvitationMail, "subject">) =>
+  redesignAssets(opts) ? invitationSubject(opts) : `Bienvenido a la app | ${opts.gymName}`;
+
+/** El asunto y el HTML de una invitación: el diseño nuevo o el de siempre. */
+export function invitationMail(
+  opts: Omit<ClientAppInvitationMail, "subject">,
+): { subject: string; html: string; redesigned: boolean } {
+  const assets = redesignAssets(opts);
+  return {
+    redesigned: assets !== null,
+    subject: invitationMailSubject(opts),
+    html: assets ? renderClientAppInvitationHTML(opts, assets) : composeClientAppInvitationHtml(opts),
+  };
+}
+
 export const sendClientAppInvitationEmail = async (
   opts: ClientAppInvitationMail,
   ctx: MailContext,
 ): Promise<void> => {
   // Sin `logoUrl`: el HTML ya apunta al logo por URL y el adjunto quedaria
   // colgando sin que ninguna etiqueta lo referencie.
+  const mail = invitationMail(opts);
   await sendMail(
     {
       to: opts.to,
-      subject: opts.subject,
-      html: composeClientAppInvitationHtml(opts),
+      // La invitación de siempre conserva el asunto que trae el request.
+      subject: mail.redesigned ? mail.subject : opts.subject,
+      html: mail.html,
       gymName: opts.gymName ?? undefined,
     },
     { log: { context: ctx, mailType: "client_app_invitation" } },
@@ -192,12 +220,15 @@ export const sendClientAppInvitationsBulk = async (
       start,
       Math.min(start + MAX_INVITATIONS_PER_BATCH, sendableCount),
     );
-    const payload = chunk.map((inv) => ({
-      from: `${config.SENDER_EMAIL}`,
-      to: inv.to,
-      subject: `Bienvenido a la app | ${inv.gymName}`,
-      html: composeClientAppInvitationHtml(inv),
-    }));
+    const payload = chunk.map((inv) => {
+      const mail = invitationMail(inv);
+      return {
+        from: `${config.SENDER_EMAIL}`,
+        to: inv.to,
+        subject: mail.subject,
+        html: mail.html,
+      };
+    });
 
     try {
       const response = await withTimeout(
@@ -255,7 +286,7 @@ export const sendClientAppInvitationsBulk = async (
     ctx,
     results.map((result, index) => ({
       recipient: result.to,
-      subject: `Bienvenido a la app | ${invitations[index]?.gymName ?? ""}`,
+      subject: invitations[index] ? invitationMailSubject(invitations[index]) : "",
       mailType: "client_app_invitation" as const,
       status: result.status,
       errorMessage: result.error ?? null,
