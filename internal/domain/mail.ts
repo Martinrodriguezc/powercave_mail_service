@@ -198,6 +198,7 @@ export interface TrainerAccountExistsMail extends Mail {
 }
 
 export interface StaffInvitationMail extends Mail {
+  greetingName?: string | null;
   inviteLink: string;
   inviterName: string | null;
   gymName: string | null;

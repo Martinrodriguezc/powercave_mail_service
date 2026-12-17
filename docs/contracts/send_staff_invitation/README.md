@@ -11,13 +11,13 @@ Invita a una cuenta de staff recién creada (o a la que se le reenvía el acceso
 ## Body
 | Campo | Tipo | Requerido | Descripción |
 |---|---|---|---|
-| `to` | `string` | Sí | Correo del staff. |
-| `inviteLink` | `string` | Sí | `${FRONTEND_URL}/auth/invite?token=<raw>`. Botón "Crear mi contraseña". Vale 7 días. |
-| `gymName` | `string \| null` | No | Título del correo y frase principal. Sin él, el título es "DashCore". |
-| `inviterName` | `string \| null` | No | Quién invitó. Sin él la frase es "Te invitaron al equipo de {gymName}." |
-| `logoUrl` | `string \| null` | No | Logo del gimnasio como inline CID. |
+| `to` | `string` | Sí | Correo del staff. Va destacado en el recuadro "Tu invitación". |
+| `inviteLink` | `string` | Sí | `${FRONTEND_URL}/auth/invite?token=<raw>`. Link "Crear mi contraseña". Vale 7 días. |
+| `greetingName` | `string \| null` | No | Nombre del staff para el saludo y el asunto. Sin él, "¡Hola, equipo!". |
+| `gymName` | `string \| null` | No | Título, fila "Gimnasio" y asunto. Sin él, "Te invitaron a un equipo en DashCore." |
+| `inviterName` | `string \| null` | No | Quién invitó: frase principal y fila "Te invitó". Sin él, "Te sumaron como Staff". |
 
-`gymName` e `inviterName` se escapan antes de interpolarse.
+Usa el diseño del demo (`correos/invitacion/staff.html`) con `renderRedesignMail`: fondo e isotipo por CID, sin logo del gimnasio (un `logoUrl` se ignora). El asunto lo arma el servicio: "¡{greetingName}, te invitaron al equipo de {gymName}! 🙌". Todos los textos se escapan.
 
 ## Responses
 - 200 `{ "message": "Staff invitation email sent successfully" }`

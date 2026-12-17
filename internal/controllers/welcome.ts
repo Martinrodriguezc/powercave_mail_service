@@ -1,7 +1,7 @@
 import { Router } from "express";
 import {
   sendManagerWelcomeEmail,
-  sendStaffInvitationEmail,
+  sendStaffInvitationEmail, staffInvitationSubject,
   sendStaffWelcomeEmail,
 } from "../service";
 import { requireApiKey } from "../middleware.ts/apiKeyAuth";
@@ -97,7 +97,7 @@ router.post("/send_staff_welcome", requireApiKey, async (req, res) => {
 });
 
 router.post("/send_staff_invitation", requireApiKey, async (req, res) => {
-  const { to, inviteLink, gymName, inviterName, logoUrl } = req.body;
+  const { to, greetingName, inviteLink, gymName, inviterName } = req.body;
 
   if (!to || !inviteLink) {
     return res.status(400).json({
@@ -108,11 +108,11 @@ router.post("/send_staff_invitation", requireApiKey, async (req, res) => {
   try {
     await sendStaffInvitationEmail({
       to,
-      subject: `Te invitaron al equipo${gymName ? ` de ${gymName}` : ""} | DashCore`,
+      subject: staffInvitationSubject({ to, subject: "", greetingName, gymName, inviteLink, inviterName: null }),
+      greetingName: greetingName ?? null,
       inviteLink,
       gymName: gymName ?? null,
       inviterName: inviterName ?? null,
-      logoUrl: logoUrl ?? null,
     }, resolveMailContext(req.body));
 
     logger.success("Staff invitation email sent", { email: to });

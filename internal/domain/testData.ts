@@ -495,8 +495,8 @@ export const TEST_MAILS: Record<string, TestMail> = {
       sendStaffInvitationEmail({
         to: ctx.to,
         subject: subject("Te invitaron al equipo"),
+        greetingName: ctx.full ? "Valentina" : null,
         gymName: gym(ctx) || null,
-        logoUrl: logo(ctx),
         inviterName: ctx.full ? "Camila Rojas" : null,
         inviteLink: link(ctx.full),
       }, testContext()),
