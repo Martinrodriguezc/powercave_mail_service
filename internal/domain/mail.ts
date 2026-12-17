@@ -197,6 +197,13 @@ export interface TrainerAccountExistsMail extends Mail {
   loginLink: string;
 }
 
+export interface StaffInvitationMail extends Mail {
+  inviteLink: string;
+  inviterName: string | null;
+  gymName: string | null;
+  logoUrl?: string | null;
+}
+
 export interface TrainerInvitationMail extends Mail {
   gymName: string;
   loginLink: string;

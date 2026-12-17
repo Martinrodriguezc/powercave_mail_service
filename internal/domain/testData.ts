@@ -24,6 +24,7 @@ import {
   sendManagerWelcomeEmail,
   sendStaffWelcomeEmail,
 } from "../service/welcome";
+import { sendStaffInvitationEmail } from "../service/staffInvitation";
 import { resolveMailContext } from "../service/mailLog";
 import { sendPaymentLinkEmail } from "../service/paymentLink";
 import { sendPaymentFailedEmail } from "../service/paymentFailed";
@@ -485,6 +486,19 @@ export const TEST_MAILS: Record<string, TestMail> = {
         logoUrl: logo(ctx),
         userName: ctx.full ? "Diego Muñoz" : "",
         loginLink: link(ctx.full),
+      }, testContext()),
+  },
+
+  staff_invitation: {
+    label: "Invitación al equipo (staff)",
+    send: (ctx) =>
+      sendStaffInvitationEmail({
+        to: ctx.to,
+        subject: subject("Te invitaron al equipo"),
+        gymName: gym(ctx) || null,
+        logoUrl: logo(ctx),
+        inviterName: ctx.full ? "Camila Rojas" : null,
+        inviteLink: link(ctx.full),
       }, testContext()),
   },
 

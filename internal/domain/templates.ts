@@ -66,6 +66,11 @@ export const staffWelcomeTemplate = fs.readFileSync(
   "utf8",
 );
 
+export const staffInvitationTemplate = fs.readFileSync(
+  path.join(__dirname, "../html/staff_invitation.html"),
+  "utf8",
+);
+
 export const lowStockAlertTemplate = fs.readFileSync(
   path.join(__dirname, "../html/low_stock_alert.html"),
   "utf8",

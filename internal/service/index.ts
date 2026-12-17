@@ -23,6 +23,7 @@ export { getLastEmailByTenant } from "./tenant";
 export { sendPaymentLinkEmail } from "./paymentLink";
 export { sendPaymentFailedEmail } from "./paymentFailed";
 export { sendManagerWelcomeEmail, sendStaffWelcomeEmail } from "./welcome";
+export { sendStaffInvitationEmail } from "./staffInvitation";
 export { sendLowStockAlertEmail } from "./lowStockAlert";
 export {
   sendTrainerEmailVerificationEmail,

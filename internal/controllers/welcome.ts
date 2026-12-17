@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   sendManagerWelcomeEmail,
+  sendStaffInvitationEmail,
   sendStaffWelcomeEmail,
 } from "../service";
 import { requireApiKey } from "../middleware.ts/apiKeyAuth";
@@ -90,6 +91,38 @@ router.post("/send_staff_welcome", requireApiKey, async (req, res) => {
     logger.error("Error sending staff welcome email", error, { email: to });
     res.status(500).json({
       message: "Error sending staff welcome email",
+      error: error?.message,
+    });
+  }
+});
+
+router.post("/send_staff_invitation", requireApiKey, async (req, res) => {
+  const { to, inviteLink, gymName, inviterName, logoUrl } = req.body;
+
+  if (!to || !inviteLink) {
+    return res.status(400).json({
+      message: "Missing required fields: to, inviteLink",
+    });
+  }
+
+  try {
+    await sendStaffInvitationEmail({
+      to,
+      subject: `Te invitaron al equipo${gymName ? ` de ${gymName}` : ""} | DashCore`,
+      inviteLink,
+      gymName: gymName ?? null,
+      inviterName: inviterName ?? null,
+      logoUrl: logoUrl ?? null,
+    }, resolveMailContext(req.body));
+
+    logger.success("Staff invitation email sent", { email: to });
+    res.status(200).json({ message: "Staff invitation email sent successfully" });
+  } catch (error: any) {
+    if (respondIfDailyLimitReached(res, error)) return;
+
+    logger.error("Error sending staff invitation email", error, { email: to });
+    res.status(500).json({
+      message: "Error sending staff invitation email",
       error: error?.message,
     });
   }
