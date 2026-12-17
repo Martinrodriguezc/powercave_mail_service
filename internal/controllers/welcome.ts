@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  sendClientWelcomeEmail,
   sendManagerWelcomeEmail,
   sendStaffInvitationEmail, staffInvitationSubject,
   sendStaffWelcomeEmail,
@@ -94,6 +95,35 @@ router.post("/send_staff_welcome", requireApiKey, async (req, res) => {
       message: "Error sending staff welcome email",
       error: error?.message,
     });
+  }
+});
+
+router.post("/send_client_welcome", requireApiKey, async (req, res) => {
+  const { to, gymName, greetingName, planName, endDate, payInApp } = req.body;
+
+  if (!to || !gymName) {
+    return res.status(400).json({ message: "Missing required fields: to, gymName" });
+  }
+
+  try {
+    await sendClientWelcomeEmail({
+      to,
+      subject: "",
+      gymName,
+      greetingName: greetingName ?? null,
+      planName: planName ?? null,
+      endDate: endDate ?? null,
+      payInApp: payInApp === true,
+      ...(typeof req.body.locale === "string" && { locale: req.body.locale }),
+    }, resolveMailContext(req.body));
+
+    logger.success("Client welcome email sent", { email: to });
+    res.status(200).json({ message: "Client welcome email sent successfully" });
+  } catch (error: any) {
+    if (respondIfDailyLimitReached(res, error)) return;
+
+    logger.error("Error sending client welcome email", error, { email: to });
+    res.status(500).json({ message: "Error sending client welcome email", error: error?.message });
   }
 });
 

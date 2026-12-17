@@ -25,6 +25,7 @@ import {
   sendStaffWelcomeEmail,
 } from "../service/welcome";
 import { sendStaffInvitationEmail } from "../service/staffInvitation";
+import { sendClientWelcomeEmail } from "../service/clientWelcome";
 import { resolveMailContext } from "../service/mailLog";
 import { sendPaymentLinkEmail } from "../service/paymentLink";
 import { sendPaymentFailedEmail } from "../service/paymentFailed";
@@ -487,6 +488,20 @@ export const TEST_MAILS: Record<string, TestMail> = {
         userName: ctx.full ? "Diego Muñoz" : "",
         greetingName: ctx.full ? "Diego" : null,
         loginLink: link(ctx.full),
+      }, testContext()),
+  },
+
+  client_welcome: {
+    label: "Bienvenida al cliente (App DashCore)",
+    send: (ctx) =>
+      sendClientWelcomeEmail({
+        to: ctx.to,
+        subject: "",
+        gymName: gym(ctx) || "Box Pulso",
+        greetingName: ctx.full ? "Camila" : null,
+        planName: ctx.full ? "Mensual Full" : null,
+        endDate: ctx.full ? "2027-01-18" : null,
+        payInApp: ctx.full,
       }, testContext()),
   },
 

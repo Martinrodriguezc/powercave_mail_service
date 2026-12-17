@@ -66,6 +66,7 @@ All routes are prefixed with `/mail`. Two auth strategies:
 | POST | `/mail/send_trainer_invitation` | API Key | A gym invited the trainer to join |
 | POST | `/mail/send_athlete_app_invitation` | API Key | Athlete credentials for Dashcore Athletes, signed by the trainer |
 | POST | `/mail/send_athlete_password_reset` | API Key | 6-digit recovery code for the athlete, no gym |
+| POST | `/mail/send_client_welcome` | API Key | Bienvenida al socio que activó la App DashCore (solo gyms con UI nueva), con el diseño del demo y sin botón: `{ to, gymName, greetingName?, planName?, endDate?, payInApp? }` |
 | POST | `/mail/send_payment_failed` | API Key | Notice to the member that their recurring charge was rejected |
 | POST | `/mail/send_inactivity_reminder` | API Key | "We miss you" to members with an active plan and no visits in X days (once per streak) |
 | POST | `/mail/send_guest_trial_confirmation` | API Key | Free trial class booked by a guest from the public link, with cancel button |

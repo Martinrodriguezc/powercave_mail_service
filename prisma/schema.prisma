@@ -45,6 +45,7 @@ enum MailType {
   manager_welcome
   staff_welcome
   staff_invitation
+  client_welcome
   payment_link
   low_stock_alert
   sales_order_to_factory

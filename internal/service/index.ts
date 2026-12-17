@@ -24,6 +24,7 @@ export { sendPaymentLinkEmail } from "./paymentLink";
 export { sendPaymentFailedEmail } from "./paymentFailed";
 export { sendManagerWelcomeEmail, sendStaffWelcomeEmail } from "./welcome";
 export { sendStaffInvitationEmail, staffInvitationSubject } from "./staffInvitation";
+export { sendClientWelcomeEmail } from "./clientWelcome";
 export { sendLowStockAlertEmail } from "./lowStockAlert";
 export {
   sendTrainerEmailVerificationEmail,

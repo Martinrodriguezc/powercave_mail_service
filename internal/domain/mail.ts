@@ -199,6 +199,17 @@ export interface TrainerAccountExistsMail extends Mail {
   loginLink: string;
 }
 
+export interface ClientWelcomeMail extends Mail {
+  gymName: string;
+  greetingName?: string | null;
+  planName?: string | null;
+  /** Día local de término del plan, YYYY-MM-DD. */
+  endDate?: string | null;
+  /** El gimnasio cobra planes desde la app. */
+  payInApp?: boolean;
+  locale?: string;
+}
+
 export interface StaffInvitationMail extends Mail {
   greetingName?: string | null;
   inviteLink: string;
