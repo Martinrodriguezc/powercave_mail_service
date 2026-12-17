@@ -44,6 +44,9 @@ router.post("/send_guest_trial_confirmation", requireApiKey, async (req, res) =>
     cancelUrl,
     gymName,
     logoUrl,
+    classEndTime,
+    trainerName,
+    changesUntil,
   } = req.body;
 
   if (!to || !guestName || !className || !classDate || !classTime || !cancelUrl) {
@@ -70,6 +73,9 @@ router.post("/send_guest_trial_confirmation", requireApiKey, async (req, res) =>
         cancelUrl,
         gymName: gymName ?? null,
         logoUrl: logoUrl ?? null,
+        classEndTime: typeof classEndTime === "string" ? classEndTime : null,
+        trainerName: typeof trainerName === "string" ? trainerName : null,
+        changesUntil: typeof changesUntil === "string" ? changesUntil : null,
       },
       resolveMailContext(req.body),
     );

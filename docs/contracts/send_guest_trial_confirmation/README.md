@@ -19,7 +19,10 @@ Confirma a un invitado sin cuenta la reserva de su clase de prueba, hecha desde 
 | `cancelUrl` | `string` | Sí | Link público para cancelar la reserva. Debe ser una URL `http(s)`, si no responde `400`. |
 | `gymAddress` | `string \| null` | No | Dirección del gimnasio. Si falta, el correo no muestra la fila de dirección. |
 | `gymName` | `string \| null` | No | Va en el asunto: `Tu clase de prueba en {gymName} está confirmada`. Sin él: `Tu clase de prueba está confirmada`. |
-| `logoUrl` | `string \| null` | No | Logo del gimnasio, adjunto como CID. |
+| `logoUrl` | `string \| null` | No | Logo del gimnasio, adjunto como CID. Con el diseño nuevo no se usa. |
+| `changesUntil` | `string \| null` | No | Último día para cancelar, ya formateado con la hora (`"martes 22 de diciembre a las 18:00"`). Si llega, el correo usa el diseño del demo (`correos/avisos/clase-prueba.html`) con el asunto `¡Listo, {guestName}! Tu clase de prueba en {gymName} está reservada 🎉`. El backend lo manda solo a gyms con la UI nueva. |
+| `classEndTime` | `string \| null` | No | Hora de término `HH:mm`. Solo diseño nuevo ("18:00 a 19:00"). |
+| `trainerName` | `string \| null` | No | Entrenador de la clase. Solo diseño nuevo. Si falta, no hay fila. |
 
 Más los campos comunes (`gymPublicId`, `gymTimezone`, `dailyEmailLimit`, `sentBy`).
 
@@ -34,6 +37,8 @@ Todos los textos se escapan con `escapeHtml` antes de entrar a la plantilla.
 - `500` `{ "message": "Error sending guest trial confirmation email", "error": "<error.message>" }`
 
 ## Template
-`internal/html/guest_trial_confirmation.html`. Placeholders: `{{logoImg}}`, `{{gymName}}`, `{{gymLabel}}` (nombre o "tu gimnasio"), `{{guestName}}`, `{{className}}`, `{{classDate}}`, `{{classTime}}`, `{{addressRow}}` (fila completa o vacío), `{{cancelUrl}}`, `{{year}}`.
+Con `changesUntil`: `guestTrialConfirmationMail` en `internal/service/guestTrial.ts`, sobre `renderRedesignMail`. Sin link de cambiar la clase, porque hoy el invitado solo puede cancelar.
+
+Sin `changesUntil`: `internal/html/guest_trial_confirmation.html`. Placeholders: `{{logoImg}}`, `{{gymName}}`, `{{gymLabel}}` (nombre o "tu gimnasio"), `{{guestName}}`, `{{className}}`, `{{classDate}}`, `{{classTime}}`, `{{addressRow}}` (fila completa o vacío), `{{cancelUrl}}`, `{{year}}`.
 
 Se registra en `mail_logs` con `mail_type = guest_trial_confirmation`.

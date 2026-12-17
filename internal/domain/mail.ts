@@ -316,6 +316,11 @@ export interface GuestTrialConfirmationMail extends Mail {
   classTime: string;
   gymAddress: string | null;
   cancelUrl: string;
+  /** Datos del diseño nuevo: el backend los manda solo a gyms con la UI nueva. */
+  classEndTime?: string | null;
+  trainerName?: string | null;
+  /** Último día para cancelar, ya formateado ("martes 22 de diciembre a las 18:00"). */
+  changesUntil?: string | null;
 }
 
 export const GUEST_TRIAL_CANCEL_REASONS = ["STAFF", "CLASS_CANCELLED"] as const;
