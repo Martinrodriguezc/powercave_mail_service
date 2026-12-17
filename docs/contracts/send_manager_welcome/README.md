@@ -27,6 +27,7 @@ Notifica al manager/dueño de un gimnasio recién dado de alta que su cuenta est
 | `freeMonthEndsAt` | `string` | Sí | Fecha en la que termina el mes gratis. Se inyecta como string crudo en `{{freeMonthEndsAt}}`. |
 | `loginLink` | `string` | Sí | URL del CTA "Ir al panel". Se inyecta en el botón y en el fallback link. |
 | `logoUrl` | `string \| null` | No | URL pública del logo del gimnasio. Si está presente y no es vacío tras `trim()`, se adjunta como inline CID; si falta o es vacío, el template renderiza el bloque sin imagen vía `getLogoImgHtml`. |
+| `greetingName` | `string \| null` | No | Nombre de pila. Si llega, el correo usa el diseño del demo (`correos/bienvenida/manager.html`) con el asunto `¡Listo, {greetingName}! {gymName} ya está en DashCore 🎉`, la caja "Tu cuenta" (gimnasio, rol y correo) y sin logo. El backend lo manda solo a gyms con la UI nueva. Sin él, la plantilla y el asunto de siempre. |
 
 Ver `request.json`.
 
@@ -101,5 +102,5 @@ Ver `response.json`.
 - El endpoint **no aparece** en `docs/Powercave_Mail_Service.postman_collection.json`.
 - No existe validación de formato (email, fechas, URL) — el servicio confía en el caller. `serviceStartDate` y `freeMonthEndsAt` se inyectan tal cual al HTML.
 - No se persiste el envío en `EmailLog` aunque el modelo existe en el schema.
-- El subject se construye en el server (`Bienvenido a ${gymName}`) — no es overridable por el caller.
+- El subject se construye en el server (`Bienvenido a ${gymName}`, o el del diseño nuevo si llega `greetingName`). No es overridable por el caller.
 - Si `logoUrl` viene como string vacío o solo espacios, `sendMail` lo trata como ausente (`trim()` + check de longitud) y no adjunta CID, pero `getLogoImgHtml` igualmente renderiza un fallback HTML basado en `gymName`.

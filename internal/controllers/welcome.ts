@@ -22,6 +22,7 @@ router.post("/send_manager_welcome", requireApiKey, async (req, res) => {
     freeMonthEndsAt,
     loginLink,
     logoUrl,
+    greetingName,
   } = req.body;
 
   if (
@@ -49,6 +50,7 @@ router.post("/send_manager_welcome", requireApiKey, async (req, res) => {
       freeMonthEndsAt,
       loginLink,
       logoUrl: logoUrl ?? null,
+      greetingName: typeof greetingName === "string" ? greetingName : null,
     }, resolveMailContext(req.body));
 
     logger.success("Manager welcome email sent", { email: to });

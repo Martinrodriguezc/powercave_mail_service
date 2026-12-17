@@ -177,6 +177,8 @@ export interface ManagerWelcomeMail extends Mail {
   freeMonthEndsAt: string;
   loginLink: string;
   logoUrl?: string | null;
+  /** Solo gyms con UI nueva: con él se usa el diseño nuevo. */
+  greetingName?: string | null;
 }
 
 export interface StaffWelcomeMail extends Mail {
