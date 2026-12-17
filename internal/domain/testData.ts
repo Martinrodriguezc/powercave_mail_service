@@ -485,6 +485,7 @@ export const TEST_MAILS: Record<string, TestMail> = {
         gymName: gym(ctx),
         logoUrl: logo(ctx),
         userName: ctx.full ? "Diego Muñoz" : "",
+        greetingName: ctx.full ? "Diego" : null,
         loginLink: link(ctx.full),
       }, testContext()),
   },

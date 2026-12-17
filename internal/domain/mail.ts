@@ -181,6 +181,8 @@ export interface ManagerWelcomeMail extends Mail {
 
 export interface StaffWelcomeMail extends Mail {
   userName: string;
+  /** Solo gyms con UI nueva: activa el diseño del demo. */
+  greetingName?: string | null;
   gymName: string;
   loginLink: string;
   logoUrl?: string | null;

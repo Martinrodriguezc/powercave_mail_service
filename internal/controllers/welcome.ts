@@ -64,7 +64,7 @@ router.post("/send_manager_welcome", requireApiKey, async (req, res) => {
 });
 
 router.post("/send_staff_welcome", requireApiKey, async (req, res) => {
-  const { to, userName, gymName, loginLink, logoUrl } = req.body;
+  const { to, userName, greetingName, gymName, loginLink, logoUrl } = req.body;
 
   if (!to || !userName || !gymName || !loginLink) {
     return res.status(400).json({
@@ -78,6 +78,7 @@ router.post("/send_staff_welcome", requireApiKey, async (req, res) => {
       to,
       subject,
       userName,
+      greetingName: greetingName ?? null,
       gymName,
       loginLink,
       logoUrl: logoUrl ?? null,

@@ -1,9 +1,7 @@
 import { ManagerWelcomeMail, StaffWelcomeMail } from "../domain/mail";
 import { getLogoImgHtml } from "../domain/logo";
-import {
-  managerWelcomeTemplate,
-  staffWelcomeTemplate,
-} from "../domain/templates";
+import { managerWelcomeTemplate } from "../domain/templates";
+import { staffWelcomeMail } from "./staffWelcome";
 import { sendMail } from "./mail";
 import type { MailContext } from "./mailLog";
 
@@ -40,23 +38,14 @@ export const sendStaffWelcomeEmail = async (
   opts: StaffWelcomeMail,
   ctx: MailContext,
 ): Promise<void> => {
-  let html = staffWelcomeTemplate;
-
-  html = html.replace(
-    /\{\{logoImg\}\}/g,
-    getLogoImgHtml(opts.logoUrl, opts.gymName),
-  );
-  html = html.replace(/\{\{userName\}\}/g, opts.userName);
-  html = html.replace(/\{\{gymName\}\}/g, opts.gymName);
-  html = html.replace(/\{\{loginLink\}\}/g, opts.loginLink);
-  html = html.replace(/\{\{year\}\}/g, new Date().getFullYear().toString());
-
+  const mail = staffWelcomeMail(opts);
   await sendMail(
     {
       to: opts.to,
-      subject: opts.subject,
-      html: html,
-      logoUrl: opts.logoUrl ?? undefined,
+      subject: mail.subject,
+      html: mail.html,
+      // El diseño nuevo no lleva el logo del gimnasio: el adjunto quedaría colgando.
+      logoUrl: mail.redesigned ? undefined : (opts.logoUrl ?? undefined),
       gymName: opts.gymName,
     },
     { log: { context: ctx, mailType: "staff_welcome", clientName: opts.userName } },
