@@ -51,12 +51,20 @@ const lead = (text: string) =>
 const p = (text: string) =>
   `<p class="p" style="margin:0 0 16px;font-family:${FONT_TEXT};font-size:15.5px;line-height:25px;color:#424856">${escapeHtml(text)}</p>`;
 
+/** Solo un link https: es un href que viene de afuera. */
+const payUrlOf = (opts: PaymentFailedMail): string | null =>
+  isText(opts.payUrl) && opts.payUrl.trim().startsWith("https://") ? opts.payUrl.trim() : null;
+
+const payButton = (url: string, amount: string) =>
+  `<p class="acts" style="margin:24px 0 0;font-family:${FONT_TEXT};font-size:15px;line-height:22px"><a class="lnk" href="${escapeHtml(url)}" target="_blank" style="font-weight:700;color:${DS.text};text-decoration:underline;text-decoration-color:${DS.accent};text-decoration-thickness:2px;text-underline-offset:6px">Pagar ${escapeHtml(amount)}</a><span style="color:${DS.accent};font-weight:700">&nbsp;&nbsp;↗</span></p>`;
+
 const gymOf = (opts: PaymentFailedMail) => (isText(opts.gymName) ? opts.gymName.trim() : "tu gimnasio");
 
 /**
  * Aviso de cobro automático rechazado con el diseño del demo
- * (`correos/pagos/cobro-fallido.html`), sin el botón de pagar: el texto dice
- * qué hacer según si la pasarela lo volverá a intentar.
+ * (`correos/pagos/cobro-fallido.html`). El botón de pagar sale solo con el link
+ * de la cuota. El texto dice qué hacer según si la pasarela lo volverá a
+ * intentar y si hay link.
  */
 export function renderPaymentFailedHTML(opts: PaymentFailedMail, assets: RedesignAssets = MAIL_ASSETS, now: Date = new Date()): string {
   const fmt = gymFormat(opts);
@@ -65,13 +73,18 @@ export function renderPaymentFailedHTML(opts: PaymentFailedMail, assets: Redesig
   const amount =
     typeof opts.amountValue === "number" && Number.isFinite(opts.amountValue) ? formatMoney(opts.amountValue, fmt) : opts.amount;
   const provider = isText(opts.providerName) ? opts.providerName.trim() : "La pasarela";
+  const payUrl = payUrlOf(opts);
 
   // El rechazo puede venir del banco o de la pasarela: el texto no culpa a ninguno.
   const intro = `${attemptDay(opts.chargedAt, now, fmt)} intentamos cobrar tu plan de ${gym} y el cobro fue rechazado.`;
-  const content = opts.willRetry
-    ? lead(`${intro} ${provider} lo volverá a intentar en los próximos días: revisa que tu tarjeta tenga cupo y esté vigente.`) +
-      p("Si prefieres, puedes pagar tu plan directamente en el gimnasio.")
-    : lead(`${intro} Para seguir entrenando sin cortes, paga tu plan en el gimnasio o pide un nuevo link de pago.`);
+  const content = payUrl
+    ? opts.willRetry
+      ? lead(`${intro} ${provider} lo volverá a intentar en los próximos días. Si prefieres no esperar, págalo ahora desde este link.`)
+      : lead(`${intro} Págalo desde este link para seguir entrenando sin cortes.`)
+    : opts.willRetry
+      ? lead(`${intro} ${provider} lo volverá a intentar en los próximos días: revisa que tu tarjeta tenga cupo y esté vigente.`) +
+        p("Si prefieres, puedes pagar tu plan directamente en el gimnasio.")
+      : lead(`${intro} Para seguir entrenando sin cortes, paga tu plan en el gimnasio o pide un nuevo link de pago.`);
 
   const rows: Row[] = [{ label: "Estado", value: "Rechazado", valueColor: DS.bad }];
   if (isText(opts.reason)) rows.push({ label: "Motivo", value: opts.reason.trim(), wrap: true });
@@ -95,10 +108,10 @@ export function renderPaymentFailedHTML(opts: PaymentFailedMail, assets: Redesig
   return renderRedesignMail(
     {
       subject: paymentFailedSubject(opts),
-      preheader: `No pudimos cobrar ${plan ? `tu plan ${plan}` : "tu plan"} de ${amount}. Revisa tu tarjeta para seguir entrenando.`,
+      preheader: `No pudimos cobrar ${plan ? `tu plan ${plan}` : "tu plan"} de ${amount}. ${payUrl ? "Págalo desde el link" : "Revisa tu tarjeta"} para seguir entrenando.`,
       greetingName: isText(opts.greetingName) ? opts.greetingName.trim() : "socio",
       titleHtml: titleHtml("No pudimos cobrar tu plan.", "tu plan"),
-      content: content + box,
+      content: content + box + (payUrl ? payButton(payUrl, amount) : ""),
       signatureSub: `Pagos de ${gym}`,
       footerNote: `Te escribimos porque tienes el cobro automático activado en ${gym}.`,
     },

@@ -128,6 +128,8 @@ export interface PaymentFailedMail extends Mail {
   planEndDate?: string | null;
   /** `monthly` u otro intervalo. */
   recurrence?: string | null;
+  /** Link de la pasarela para pagar la cuota rechazada. Con él, el correo lleva el botón de pagar. */
+  payUrl?: string | null;
   currency?: string | null;
   locale?: string | null;
   gymTimezone?: string | null;

@@ -90,8 +90,44 @@ describe("cobro rechazado con el diseño nuevo", () => {
     assert.match(text(html({ recurrence: "other" })), /Cobro automático \$35\.000/);
   });
 
-  test("sin botón de pagar", () => {
-    assert.doesNotMatch(html(), /class="lnk"|Pagar \$/);
+  test("sin link, sin botón de pagar", () => {
+    assert.doesNotMatch(html(), /class="lnk|Pagar \$/);
+  });
+
+  describe("con link de pago", () => {
+    const PAY = "https://www.flow.cl/app/web/pay.php?token=tok";
+
+    test("botón Pagar con el monto, apuntando al link", () => {
+      const h = html({ payUrl: PAY });
+      assert.match(h, /<a class="lnk[^"]*" href="https:\/\/www\.flow\.cl\/app\/web\/pay\.php\?token=tok"[^>]*>Pagar \$35\.000<\/a>/);
+    });
+
+    test("sin reintento: págalo desde el link", () => {
+      const t = text(html({ payUrl: PAY, willRetry: false }));
+      assert.match(t, /Págalo desde este link para seguir entrenando sin cortes\./);
+      assert.doesNotMatch(t, /pide un nuevo link de pago/);
+    });
+
+    test("con reintento: lo vuelve a intentar o págalo ahora", () => {
+      const t = text(html({ payUrl: PAY }));
+      assert.match(t, /Mercado Pago lo volverá a intentar en los próximos días\. Si prefieres no esperar, págalo ahora desde este link\./);
+      assert.doesNotMatch(t, /directamente en el gimnasio/);
+    });
+
+    test("el preheader invita a pagar", () => {
+      assert.match(html({ payUrl: PAY }), /No pudimos cobrar tu plan Mensual Full de \$35\.000\. Págalo desde el link para seguir entrenando\./);
+    });
+
+    test("un link que no es https no se muestra", () => {
+      for (const payUrl of ["javascript:alert(1)", "http://flow.cl/pay", "  "]) {
+        assert.doesNotMatch(html({ payUrl }), /class="lnk|Pagar \$/);
+      }
+    });
+
+    test("escapa el link", () => {
+      const h = html({ payUrl: 'https://flow.cl/pay?a=1&b="x"' });
+      assert.match(h, /href="https:\/\/flow\.cl\/pay\?a=1&amp;b=&quot;x&quot;"/);
+    });
   });
 
   test("firma, pie y preheader", () => {

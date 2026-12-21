@@ -48,6 +48,7 @@ router.post("/send_payment_failed", requireApiKey, async (req, res) => {
         chargedAt: req.body.chargedAt ?? null,
         planEndDate: req.body.planEndDate ?? null,
         recurrence: req.body.recurrence ?? null,
+        payUrl: typeof req.body.payUrl === "string" ? req.body.payUrl : null,
         currency: req.body.currency ?? null,
         locale: req.body.locale ?? null,
         gymTimezone: req.body.gymTimezone ?? null,
