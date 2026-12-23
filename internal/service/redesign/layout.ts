@@ -114,6 +114,13 @@ const rowHtml = (row: Row): string => {
 export const rowsTable = (rows: Row[]) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows.map(rowHtml).join("")}</table>`;
 
+/** "En 24 horas", "En 1 hora" o "En 30 minutos". */
+export function expiresIn(minutes: unknown): string | null {
+  if (typeof minutes !== "number" || !Number.isFinite(minutes) || minutes <= 0) return null;
+  if (minutes % 60 === 0) return `En ${minutes / 60} ${minutes === 60 ? "hora" : "horas"}`;
+  return `En ${Math.round(minutes)} minutos`;
+}
+
 /** El link de acción subrayado en ámbar, con la flecha ↗ (demo `.acts`). */
 export const ctaLink = (href: string, label: string) =>
   `<p class="acts" style="margin:8px 0 24px;font-family:${FONT_TEXT};font-size:15px;line-height:22px"><a class="lnk" href="${escapeHtml(href)}" target="_blank" style="font-weight:700;color:${DS.text};text-decoration:underline;text-decoration-color:${DS.accent};text-decoration-thickness:2px;text-underline-offset:6px">${escapeHtml(label)}</a><span style="color:${DS.accent};font-weight:700">&nbsp;&nbsp;↗</span></p>`;

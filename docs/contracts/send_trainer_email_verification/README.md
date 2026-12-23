@@ -24,9 +24,11 @@ incluye un token de un solo uso con vigencia de 24 horas, indicada en el templat
 | Campo | Tipo | Requerido | Validación / descripción |
 |---|---|---|---|
 | `to` | string | Sí | Destinatario. El handler solo verifica que sea truthy (no valida formato email). |
-| `userName` | string | Sí | Nombre de pila del entrenador, para el saludo. Truthy, sin más validación. |
+| `userName` | string | No | Nombre de pila para la plantilla anterior. Puede venir vacío (el reenvío lo manda así sin nombre). |
 | `verificationLink` | string | Sí | URL completa con el token. La arma el **backend** con `FRONTEND_URL`; este servicio no conoce la URL del frontend. |
-| `subject` | string | No | Si se omite o es falsy se usa `Verifica tu correo \| Dashcore`. |
+| `subject` | string | No | Si se omite o es falsy se usa `Verifica tu correo \| Dashcore` (solo plantilla anterior). |
+| `greetingName` | string \| null | No | Con él sale el diseño nuevo del demo (`correos/cuenta/verificacion-entrenador.html`, con el enlace y no el código) y el asunto "¡{nombre}, confirma tu correo! 🔐". El backend lo manda siempre. Sin él, la plantilla anterior. |
+| `expiresInMinutes` | number \| null | No | Vigencia del enlace para la fila "Vence" ("En 24 horas"). |
 
 **No acepta `gymName` ni `logoUrl`.** El entrenador no pertenece a ningún gimnasio: la cabecera del
 correo lleva la marca de la plataforma, no la del gym.
@@ -37,9 +39,8 @@ correo lleva la marca de la plataforma, no la del gym.
 `{ "message": "Trainer email verification sent successfully" }`
 
 ### 400 Bad Request
-Falta alguno de los requeridos. El check es `!to || !userName || !verificationLink`, así que los
-strings vacíos también se rechazan.
-`{ "message": "Missing required fields: to, userName, verificationLink" }`
+Falta `to` o `verificationLink`.
+`{ "message": "Missing required fields: to, verificationLink" }`
 
 ### 401 / 403 / 400
 Errores de API Key, ver sección de autenticación.

@@ -28,6 +28,9 @@ el correo lleva al login y no a un registro.
 | `to` | string | Sí | Destinatario. El handler solo verifica que sea truthy. |
 | `gymName` | string | Sí | Nombre del gimnasio que invita. Aparece dos veces: en el preheader y en el cuerpo. |
 | `loginLink` | string | Sí | URL de la pantalla de login. La arma el backend con `FRONTEND_URL`. |
+| `greetingName` | string \| null | No | Con él sale el diseño nuevo del demo (`correos/invitacion/trainer.html`) y el asunto "¡{nombre}, {gimnasio} te invitó a la App Trainer! 💪". El backend lo manda siempre. Sin él, la plantilla anterior. |
+| `inviterName` | string \| null | No | Quién invitó (nombre completo). Sin él, el texto habla del gimnasio. |
+| `gymAddress` | string \| null | No | Se muestra como "{gimnasio} · {dirección}". |
 | `subject` | string | No | Si se omite o es falsy se usa `${gymName} te invitó a su equipo \| Dashcore`. |
 
 **No lleva `logoUrl`.** La cabecera es la marca de la plataforma: la invitación es un asunto entre

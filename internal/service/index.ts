@@ -18,6 +18,7 @@ export {
   sendClientPasswordResetEmail,
   sendAthleteAppInvitationEmail,
   sendAthletePasswordResetEmail,
+  sendManagerEmailVerificationEmail,
 } from "./credentials";
 export { getLastEmailByTenant } from "./tenant";
 export { sendPaymentLinkEmail } from "./paymentLink";

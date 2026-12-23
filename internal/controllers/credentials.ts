@@ -5,6 +5,7 @@ import {
   sendClientAppInvitationEmail,
   sendClientAppInvitationsBulk,
   sendClientPasswordResetEmail,
+  sendManagerEmailVerificationEmail,
   sendAthleteAppInvitationEmail,
   sendAthletePasswordResetEmail,
 } from "../service";
@@ -332,6 +333,40 @@ router.post("/send_client_password_reset", requireApiKey, async (req, res) => {
     });
     res.status(500).json({
       message: "Error sending client password reset email",
+      error: error?.message,
+    });
+  }
+});
+
+router.post("/send_manager_email_verification", requireApiKey, async (req, res) => {
+  const { to, code, greetingName, expiresInMinutes } = req.body;
+
+  if (!to || typeof code !== "string" || !/^\d{6}$/.test(code)) {
+    return res.status(400).json({
+      message: "Missing or invalid fields: to, code (6 digits)",
+    });
+  }
+
+  try {
+    await sendManagerEmailVerificationEmail(
+      {
+        to,
+        subject: "",
+        code,
+        greetingName: greetingName ?? null,
+        expiresInMinutes: typeof expiresInMinutes === "number" ? expiresInMinutes : null,
+      },
+      resolveMailContext(req.body),
+    );
+
+    logger.success("Manager email verification sent", { email: to });
+    res.status(200).json({ message: "Manager email verification sent successfully" });
+  } catch (error: any) {
+    if (respondIfDailyLimitReached(res, error)) return;
+
+    logger.error("Error sending manager email verification", error, { email: to });
+    res.status(500).json({
+      message: "Error sending manager email verification",
       error: error?.message,
     });
   }

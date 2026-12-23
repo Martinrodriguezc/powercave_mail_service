@@ -3,6 +3,7 @@ import {
   PlatformUserCredentialsMail,
   ClientAppInvitationMail,
   ClientPasswordResetMail,
+  ManagerEmailVerificationMail,
   AthleteAppInvitationMail,
   AthletePasswordResetMail,
 } from "../domain/mail";
@@ -20,6 +21,7 @@ import { createServiceLogger } from "../../utils/logger";
 import { escapeHtml } from "../../utils/html";
 import { httpUrl, invitationSubject, renderClientAppInvitationHTML } from "./appInvitation/appInvitation";
 import { clientPasswordResetMail, passwordResetMail } from "./passwordReset/passwordReset";
+import { managerVerificationMail } from "./managerVerification/managerVerification";
 
 const logger = createServiceLogger("credentials-bulk");
 
@@ -404,5 +406,16 @@ export const sendAthletePasswordResetEmail = async (
       html: composeAthletePasswordResetHtml(opts),
     },
     { log: { context: ctx, mailType: "athlete_password_reset" } },
+  );
+};
+
+export const sendManagerEmailVerificationEmail = async (
+  opts: ManagerEmailVerificationMail,
+  ctx: MailContext,
+): Promise<void> => {
+  const mail = managerVerificationMail(opts);
+  await sendMail(
+    { to: opts.to, subject: mail.subject, html: mail.html },
+    { log: { context: ctx, mailType: "manager_email_verification" } },
   );
 };

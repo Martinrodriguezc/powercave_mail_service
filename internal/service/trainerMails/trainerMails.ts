@@ -7,6 +7,7 @@ import {
   MAIL_ASSETS,
   ctaLink,
   dataBox,
+  expiresIn,
   heading,
   paragraphs,
   renderRedesignMail,
@@ -26,13 +27,6 @@ const secondary = (text: string) =>
   `<p class="p" style="margin:0 0 16px;font-family:${FONT_TEXT};font-size:15.5px;line-height:25px;color:#424856">${escapeHtml(text)}</p>`;
 const lead = (html: string) =>
   `<p class="lead" style="margin:0 0 18px;font-family:${FONT_TEXT};font-size:17px;line-height:27px;color:${DS.text}">${html}</p>`;
-
-/** "En 24 horas", "En 1 hora" o "En 30 minutos". */
-function expiresIn(minutes: unknown): string | null {
-  if (typeof minutes !== "number" || !Number.isFinite(minutes) || minutes <= 0) return null;
-  if (minutes % 60 === 0) return `En ${minutes / 60} ${minutes === 60 ? "hora" : "horas"}`;
-  return `En ${Math.round(minutes)} minutos`;
-}
 
 const yearOf = () => new Date().getFullYear().toString();
 

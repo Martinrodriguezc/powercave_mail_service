@@ -216,6 +216,13 @@ export interface TrainerEmailVerificationMail extends Mail {
   expiresInMinutes?: number | null;
 }
 
+/** Código para confirmar el correo al crear una cuenta (registro por cuenta propia). */
+export interface ManagerEmailVerificationMail extends Mail {
+  code: string;
+  greetingName?: string | null;
+  expiresInMinutes?: number | null;
+}
+
 /** Siempre con el diseño nuevo: no existía antes. */
 export interface TrainerWelcomeMail extends Mail {
   greetingName?: string | null;
