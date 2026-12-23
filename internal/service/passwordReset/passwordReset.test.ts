@@ -45,6 +45,7 @@ describe("recuperación de contraseña con enlace", () => {
     assert.match(t, /Cuenta matias@correo\.cl Pedida Hoy a las 21:14/);
     assert.match(mail.html, /href="https:\/\/app\.test\/auth\/trainer\/reset-password\?token=abc"[^>]*>Crear contraseña nueva</);
     assert.match(t, /alguien pidió cambiar la contraseña de esta cuenta en la App Trainer\./);
+    assert.match(t, /Dash Core Trainer/);
     assert.match(mail.html, /cid:dashcore_isotipo"/);
     assert.doesNotMatch(mail.html, /\{\{/);
   });
@@ -54,6 +55,7 @@ describe("recuperación de contraseña con enlace", () => {
     assert.match(t, /Pediste cambiar la contraseña de tu cuenta DashCore\./);
     assert.match(t, /dashcore\.cl/);
     assert.match(t, /alguien pidió cambiar la contraseña de esta cuenta en DashCore\./);
+    assert.doesNotMatch(t, /Dash Core Trainer/);
   });
 
   test("si vence otro día lo dice", () => {

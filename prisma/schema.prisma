@@ -52,6 +52,7 @@ enum MailType {
   trainer_email_verification
   trainer_account_exists
   trainer_invitation
+  trainer_welcome
   athlete_app_invitation
   athlete_password_reset
   payment_failed

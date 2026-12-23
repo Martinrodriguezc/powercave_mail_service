@@ -30,6 +30,7 @@ export {
   sendTrainerEmailVerificationEmail,
   sendTrainerAccountExistsEmail,
   sendTrainerInvitationEmail,
+  sendTrainerWelcomeEmail,
 } from "./trainerAccount";
 export { getMailUsage, InvalidMonthError } from "./usage";
 export { sendBulkInactivityReminders } from "./inactivityReminder";

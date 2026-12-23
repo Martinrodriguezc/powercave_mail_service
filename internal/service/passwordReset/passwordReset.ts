@@ -8,6 +8,7 @@ import {
   FONT_TEXT,
   FONT_TITLE,
   MAIL_ASSETS,
+  ctaLink,
   dataBox,
   heading,
   paragraphs,
@@ -88,6 +89,7 @@ function renderResetHTML(c: ResetContent, assets: RedesignAssets, now: Date): st
         // El botón va bajo la caja, como el demo; el código va antes: es lo que hay que copiar.
         (c.noun === "enlace" ? box + c.action : c.action + box),
       signatureSub: c.product.signature,
+      ...(c.product === PRODUCTS.trainer && { brandSuffix: "Trainer" }),
       footerNote: `Te escribimos porque alguien pidió cambiar la contraseña de esta cuenta ${c.product.footer}.`,
     },
     assets,
@@ -95,9 +97,6 @@ function renderResetHTML(c: ResetContent, assets: RedesignAssets, now: Date): st
 }
 
 const resetSubject = (greetingName: string) => `¡${greetingName}, crea tu contraseña nueva! 🔑`;
-
-const button = (href: string) =>
-  `<p class="acts" style="margin:8px 0 24px;font-family:${FONT_TEXT};font-size:15px;line-height:22px"><a class="lnk" href="${escapeHtml(href)}" target="_blank" style="font-weight:700;color:${DS.text};text-decoration:underline;text-decoration-color:${DS.accent};text-decoration-thickness:2px;text-underline-offset:6px">Crear contraseña nueva</a><span style="color:${DS.accent};font-weight:700">&nbsp;&nbsp;↗</span></p>`;
 
 const codeBox = (otp: string) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4F5F7" style="background:#F4F5F7;border-radius:16px;margin:4px 0 8px"><tr><td align="center" style="padding:18px 12px;font-family:${FONT_TITLE};font-size:34px;line-height:40px;font-weight:700;letter-spacing:10px;color:${DS.text}">${escapeHtml(otp)}</td></tr></table>` +
@@ -137,7 +136,7 @@ export function passwordResetMail(opts: PasswordResetMail, assets: RedesignAsset
         product,
         noun: "enlace",
         lead: `Pediste cambiar la contraseña ${product.inAccount}. Entra al enlace y elige una nueva antes de que venza.`,
-        action: button(opts.resetLink),
+        action: ctaLink(opts.resetLink, "Crear contraseña nueva"),
         expiresAt: opts.expiresAt,
         expiresInMinutes: opts.expiresInMinutes,
         timeZone: gymFormat(opts).timeZone,

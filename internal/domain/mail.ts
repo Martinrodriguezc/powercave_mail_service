@@ -211,6 +211,15 @@ export interface StaffWelcomeMail extends Mail {
 export interface TrainerEmailVerificationMail extends Mail {
   userName: string;
   verificationLink: string;
+  /** Diseño nuevo: lo manda el backend. Sin él, la plantilla anterior. */
+  greetingName?: string | null;
+  expiresInMinutes?: number | null;
+}
+
+/** Siempre con el diseño nuevo: no existía antes. */
+export interface TrainerWelcomeMail extends Mail {
+  greetingName?: string | null;
+  loginLink: string;
 }
 
 export interface TrainerAccountExistsMail extends Mail {
@@ -239,6 +248,10 @@ export interface StaffInvitationMail extends Mail {
 export interface TrainerInvitationMail extends Mail {
   gymName: string;
   loginLink: string;
+  /** Diseño nuevo: lo manda el backend. Sin él, la plantilla anterior. */
+  greetingName?: string | null;
+  inviterName?: string | null;
+  gymAddress?: string | null;
 }
 
 export type LowStockItemKind = "material" | "inventory";

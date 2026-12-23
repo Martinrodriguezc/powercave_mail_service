@@ -114,6 +114,10 @@ const rowHtml = (row: Row): string => {
 export const rowsTable = (rows: Row[]) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows.map(rowHtml).join("")}</table>`;
 
+/** El link de acción subrayado en ámbar, con la flecha ↗ (demo `.acts`). */
+export const ctaLink = (href: string, label: string) =>
+  `<p class="acts" style="margin:8px 0 24px;font-family:${FONT_TEXT};font-size:15px;line-height:22px"><a class="lnk" href="${escapeHtml(href)}" target="_blank" style="font-weight:700;color:${DS.text};text-decoration:underline;text-decoration-color:${DS.accent};text-decoration-thickness:2px;text-underline-offset:6px">${escapeHtml(label)}</a><span style="color:${DS.accent};font-weight:700">&nbsp;&nbsp;↗</span></p>`;
+
 /** El recuadro gris de datos (Ventas, Tu plan...). */
 export const dataBox = (inner: string, padding = "18px 20px 12px") =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4F5F7" style="background:#F4F5F7;border-radius:16px">
@@ -129,6 +133,8 @@ export interface RedesignMail {
   content: string;
   signatureSub: string;
   footerNote: string;
+  /** Junto al logo de arriba, en gris: "Trainer" en los correos del entrenador. */
+  brandSuffix?: string;
 }
 
 export function renderRedesignMail(mail: RedesignMail, assets: RedesignAssets = MAIL_ASSETS): string {
@@ -144,6 +150,7 @@ export function renderRedesignMail(mail: RedesignMail, assets: RedesignAssets = 
     TITLE: mail.titleHtml,
     CONTENT: mail.content,
     SIGNATURE_SUB: escapeHtml(mail.signatureSub),
+    BRAND_SUFFIX: mail.brandSuffix ? `<span style="color:#767D8D"> ${escapeHtml(mail.brandSuffix)}</span>` : "",
     FOOTER_LINKS: FOOTER_LINKS.map(
       (l) =>
         `<a class="fl" href="${l.href}" target="_blank" style="margin:0 11px;font-family:${FONT_TEXT};font-size:13px;line-height:20px;font-weight:500;color:#424856;text-decoration:underline;text-decoration-color:#B4BAC5;text-decoration-thickness:1px;text-underline-offset:5px">${l.label}</a>`,
