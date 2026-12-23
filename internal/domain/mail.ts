@@ -72,6 +72,14 @@ export interface PasswordResetMail extends Mail {
   resetLink: string;
   gymName?: string;
   logoUrl?: string | null;
+  /** Diseño nuevo: el backend lo manda solo cuando corresponde (UI nueva, entrenador o superadmin). */
+  greetingName?: string | null;
+  /** Hasta cuándo vale (ISO). */
+  expiresAt?: string | null;
+  expiresInMinutes?: number | null;
+  gymTimezone?: string | null;
+  /** A qué cuenta es: la App Trainer o el panel de DashCore. */
+  product?: "trainer" | "panel" | null;
 }
 
 export interface PlatformUserCredentialsMail extends Mail {
@@ -139,6 +147,12 @@ export interface ClientPasswordResetMail extends Mail {
   otp: string;
   gymName: string;
   logoUrl?: string | null;
+  /** Diseño nuevo: el backend lo manda solo cuando corresponde (UI nueva, entrenador o superadmin). */
+  greetingName?: string | null;
+  /** Hasta cuándo vale (ISO). */
+  expiresAt?: string | null;
+  expiresInMinutes?: number | null;
+  gymTimezone?: string | null;
 }
 
 export interface ClientAppInvitationMail extends Mail {

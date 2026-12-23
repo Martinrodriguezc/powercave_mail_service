@@ -21,7 +21,8 @@ const logger = createServiceLogger("credentials");
 const MAX_INVITATIONS_PER_REQUEST = 500;
 
 router.post("/send_password_reset", requireApiKey, async (req, res) => {
-  const { to, resetLink, subject, gymName, logoUrl } = req.body;
+  const { to, resetLink, subject, gymName, logoUrl, greetingName, product, expiresAt, expiresInMinutes, gymTimezone } =
+    req.body;
 
   if (!to || !resetLink) {
     return res.status(400).json({
@@ -37,6 +38,11 @@ router.post("/send_password_reset", requireApiKey, async (req, res) => {
         subject || `Restablece tu contraseña${gymName ? ` | ${gymName}` : ""}`,
       gymName,
       logoUrl: logoUrl ?? null,
+      greetingName: greetingName ?? null,
+      product: product === "trainer" || product === "panel" ? product : null,
+      expiresAt: expiresAt ?? null,
+      expiresInMinutes: expiresInMinutes ?? null,
+      gymTimezone: gymTimezone ?? null,
     }, resolveMailContext(req.body));
 
     logger.success("Password reset email sent", { email: to });
@@ -292,7 +298,7 @@ router.post(
 );
 
 router.post("/send_client_password_reset", requireApiKey, async (req, res) => {
-  const { to, otp, gymName, logoUrl } = req.body;
+  const { to, otp, gymName, logoUrl, greetingName, expiresAt, expiresInMinutes, gymTimezone } = req.body;
 
   if (!to || !otp || !gymName) {
     return res.status(400).json({
@@ -308,6 +314,10 @@ router.post("/send_client_password_reset", requireApiKey, async (req, res) => {
       otp,
       gymName,
       logoUrl: logoUrl ?? null,
+      greetingName: greetingName ?? null,
+      expiresAt: expiresAt ?? null,
+      expiresInMinutes: expiresInMinutes ?? null,
+      gymTimezone: gymTimezone ?? null,
     }, resolveMailContext(req.body));
 
     logger.success("Client password reset email sent", { email: to });

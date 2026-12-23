@@ -9,10 +9,8 @@ import {
 import { config } from "../../config/config";
 import { getLogoImgHtml, getRemoteLogoImgHtml } from "../domain/logo";
 import {
-  passwordResetTemplate,
   platformUserCredentialsTemplate,
   clientAppInvitationTemplate,
-  clientPasswordResetTemplate,
   athleteAppInvitationTemplate,
   athletePasswordResetTemplate,
 } from "../domain/templates";
@@ -21,6 +19,7 @@ import { checkQuota, logMail, type MailContext } from "./mailLog";
 import { createServiceLogger } from "../../utils/logger";
 import { escapeHtml } from "../../utils/html";
 import { httpUrl, invitationSubject, renderClientAppInvitationHTML } from "./appInvitation/appInvitation";
+import { clientPasswordResetMail, passwordResetMail } from "./passwordReset/passwordReset";
 
 const logger = createServiceLogger("credentials-bulk");
 
@@ -28,22 +27,13 @@ export const sendPasswordResetEmail = async (
   opts: PasswordResetMail,
   ctx: MailContext,
 ): Promise<void> => {
-  let html = passwordResetTemplate;
-
-  html = html.replace(
-    /\{\{logoImg\}\}/g,
-    getLogoImgHtml(opts.logoUrl, opts.gymName),
-  );
-  html = html.replace(/\{\{resetLink\}\}/g, opts.resetLink);
-  html = html.replace(/\{\{year\}\}/g, new Date().getFullYear().toString());
-  html = html.replace(/\{\{gymName\}\}/g, opts.gymName ?? "");
-
+  const mail = passwordResetMail(opts);
   await sendMail(
     {
       to: opts.to,
-      subject: opts.subject,
-      html: html,
-      logoUrl: opts.logoUrl ?? undefined,
+      subject: mail.subject,
+      html: mail.html,
+      logoUrl: mail.redesigned ? undefined : (opts.logoUrl ?? undefined),
       gymName: opts.gymName ?? undefined,
     },
     { log: { context: ctx, mailType: "password_reset" } },
@@ -308,22 +298,13 @@ export const sendClientPasswordResetEmail = async (
   opts: ClientPasswordResetMail,
   ctx: MailContext,
 ): Promise<void> => {
-  let html = clientPasswordResetTemplate;
-
-  html = html.replace(
-    /\{\{logoImg\}\}/g,
-    getLogoImgHtml(opts.logoUrl, opts.gymName),
-  );
-  html = html.replace(/\{\{gymName\}\}/g, opts.gymName ?? "");
-  html = html.replace(/\{\{otp\}\}/g, opts.otp);
-  html = html.replace(/\{\{year\}\}/g, new Date().getFullYear().toString());
-
+  const mail = clientPasswordResetMail(opts);
   await sendMail(
     {
       to: opts.to,
-      subject: opts.subject,
-      html: html,
-      logoUrl: opts.logoUrl ?? undefined,
+      subject: mail.subject,
+      html: mail.html,
+      logoUrl: mail.redesigned ? undefined : (opts.logoUrl ?? undefined),
       gymName: opts.gymName ?? undefined,
     },
     { log: { context: ctx, mailType: "client_password_reset" } },
