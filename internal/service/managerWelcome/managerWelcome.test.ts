@@ -37,6 +37,12 @@ describe("bienvenida al manager", () => {
     assert.doesNotMatch(mail.html, /\{\{/);
   });
 
+  test("con la prueba gratis del registro muestra hasta cuándo dura", () => {
+    const t = text(managerWelcomeMail({ ...BASE, trialEndsAt: "30-12-2026" }).html);
+    assert.match(t, /Prueba gratis Hasta el 30-12-2026/);
+    assert.doesNotMatch(text(managerWelcomeMail(BASE).html), /Prueba gratis/);
+  });
+
   test("sin greetingName sigue la plantilla anterior con su asunto", () => {
     const mail = managerWelcomeMail({ ...BASE, greetingName: null });
     assert.equal(mail.redesigned, false);

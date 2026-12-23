@@ -191,6 +191,8 @@ export interface ManagerWelcomeMail extends Mail {
   gymName: string;
   serviceStartDate: string;
   freeMonthEndsAt: string;
+  /** Solo centros del registro self service con prueba gratis. */
+  trialEndsAt?: string | null;
   loginLink: string;
   logoUrl?: string | null;
   /** Solo gyms con UI nueva: con él se usa el diseño nuevo. */

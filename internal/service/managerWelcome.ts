@@ -43,6 +43,7 @@ function renderManagerWelcomeHTML(opts: ManagerWelcomeMail, greetingName: string
       { label: "Gimnasio", value: gym, wrap: true },
       { label: "Rol", value: "Manager" },
       { label: "Correo", value: opts.to, wrap: true },
+      ...(isText(opts.trialEndsAt) ? [{ label: "Prueba gratis", value: `Hasta el ${opts.trialEndsAt}` }] : []),
     ])}`,
     "16px 20px 8px",
   );
