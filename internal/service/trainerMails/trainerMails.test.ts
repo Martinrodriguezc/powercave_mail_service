@@ -1,8 +1,8 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
-import { trainerInvitationMail, trainerVerificationMail, trainerWelcomeMail } from "./trainerMails";
-import type { TrainerEmailVerificationMail, TrainerInvitationMail, TrainerWelcomeMail } from "../../domain/mail";
+import { trainerActivationMail, trainerInvitationMail, trainerVerificationMail, trainerWelcomeMail } from "./trainerMails";
+import type { TrainerActivationMail, TrainerEmailVerificationMail, TrainerInvitationMail, TrainerWelcomeMail } from "../../domain/mail";
 
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
 
@@ -117,6 +117,57 @@ describe("invitación de un gimnasio al entrenador", () => {
 
   test("los nombres no inyectan HTML", () => {
     const html = trainerInvitationMail({ ...INVITE, inviterName: "<i>R</i>", gymName: "A&B $&" }).html;
+    assert.doesNotMatch(html, /<i>R/);
+    assert.match(html, /A&amp;B \$&amp;/);
+  });
+});
+
+const ACTIVATE: TrainerActivationMail = {
+  to: "matias@correo.cl",
+  subject: "",
+  gymName: "Box Pulso",
+  activationLink: "https://app.test/auth/trainer/reset-password?token=abc",
+  greetingName: "Matías",
+  inviterName: "Rodrigo Pizarro",
+  gymAddress: "Ñuñoa",
+  mustAccept: false,
+};
+
+describe("un gimnasio creó la cuenta del entrenador", () => {
+  test("lleva a crear la contraseña y no pide aceptar nada", () => {
+    const mail = trainerActivationMail(ACTIVATE);
+    const t = text(mail.html);
+    assert.equal(mail.subject, "¡Matías, Box Pulso te sumó a su equipo! 💪");
+    assert.match(t, /Box Pulso te sumó a su equipo ?\./);
+    assert.match(t, /Rodrigo Pizarro te sumó como entrenador ?\./);
+    assert.match(t, /Elige tu contraseña para entrar\./);
+    assert.match(t, /Tu cuenta Gimnasio Box Pulso · Ñuñoa Rol Entrenador Correo matias@correo\.cl El link vence En 7 días/);
+    assert.match(mail.html, /href="https:\/\/app\.test\/auth\/trainer\/reset-password\?token=abc"[^>]*>Crear mi contraseña</);
+    assert.doesNotMatch(t, /acept/i);
+    // La app todavía no existe: el correo lleva al portal web.
+    assert.doesNotMatch(t, /App Trainer/);
+    assert.doesNotMatch(mail.html, /\{\{/);
+  });
+
+  test("si la cuenta es de otro gimnasio, avisa que falta aceptar la invitación", () => {
+    const mail = trainerActivationMail({ ...ACTIVATE, mustAccept: true });
+    const t = text(mail.html);
+    assert.equal(mail.subject, "¡Matías, Box Pulso te invitó a su equipo! 💪");
+    assert.match(t, /Rodrigo Pizarro te invitó como entrenador ?\./);
+    assert.doesNotMatch(t, /te sumó/);
+    assert.match(t, /Elige tu contraseña, entra y acepta la invitación de Box Pulso\./);
+  });
+
+  test("sin nombre, quien invitó ni dirección", () => {
+    const mail = trainerActivationMail({ ...ACTIVATE, greetingName: null, inviterName: null, gymAddress: null });
+    const t = text(mail.html);
+    assert.match(t, /¡Hola, entrenador !/);
+    assert.match(t, /Box Pulso te sumó como entrenador ?\./);
+    assert.match(t, /Gimnasio Box Pulso Rol Entrenador/);
+  });
+
+  test("los nombres no inyectan HTML", () => {
+    const html = trainerActivationMail({ ...ACTIVATE, inviterName: "<i>R</i>", gymName: "A&B $&" }).html;
     assert.doesNotMatch(html, /<i>R/);
     assert.match(html, /A&amp;B \$&amp;/);
   });

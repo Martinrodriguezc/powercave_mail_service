@@ -263,6 +263,17 @@ export interface TrainerInvitationMail extends Mail {
   gymAddress?: string | null;
 }
 
+/** Un gimnasio creó la cuenta: el entrenador elige su contraseña y entra. */
+export interface TrainerActivationMail extends Mail {
+  gymName: string;
+  activationLink: string;
+  greetingName?: string | null;
+  inviterName?: string | null;
+  gymAddress?: string | null;
+  /** La cuenta la creó otro gimnasio: este todavía tiene que ser aceptado. */
+  mustAccept?: boolean;
+}
+
 export type LowStockItemKind = "material" | "inventory";
 
 export interface LowStockAlertItem {

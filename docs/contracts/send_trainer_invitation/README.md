@@ -6,8 +6,8 @@
 Avisa a un entrenador que un gimnasio lo invitó a sumarse a su equipo. La invitación queda esperando
 en su cuenta hasta que la acepte o la rechace; este correo solo le dice que existe.
 
-Solo se invita a quien **ya tiene cuenta de entrenador**: el gimnasio no crea entrenadores. Por eso
-el correo lleva al login y no a un registro.
+Es para quien **ya tiene una cuenta activada**: por eso lleva al login. Si el gimnasio le creó la cuenta y
+falta que elija su contraseña, va [`send_trainer_activation`](../send_trainer_activation/README.md).
 
 ## Autenticación
 - Mecanismo: API Key (header `X-API-Key`)

@@ -1,4 +1,4 @@
-import type { TrainerEmailVerificationMail, TrainerInvitationMail, TrainerWelcomeMail } from "../../domain/mail";
+import type { TrainerActivationMail, TrainerEmailVerificationMail, TrainerInvitationMail, TrainerWelcomeMail } from "../../domain/mail";
 import { trainerEmailVerificationTemplate, trainerInvitationTemplate } from "../../domain/templates";
 import { escapeHtml } from "../../../utils/html";
 import {
@@ -154,6 +154,54 @@ export function trainerInvitationMail(opts: TrainerInvitationMail, assets: Redes
         signatureSub: SIGNATURE,
         brandSuffix: "Trainer",
         footerNote: `Te escribimos porque ${inviter ?? gym} te invitó como entrenador a ${gym} en DashCore.`,
+      },
+      assets,
+    ),
+  };
+}
+
+/**
+ * Un gimnasio creó la cuenta del entrenador: elige su contraseña y ya está en el
+ * equipo. Lleva al portal web, porque la App Trainer todavía no se publica.
+ */
+export function trainerActivationMail(opts: TrainerActivationMail, assets: RedesignAssets = MAIL_ASSETS): MailResult {
+  const name = isText(opts.greetingName) ? opts.greetingName.trim() : FALLBACK_NAME;
+  const gym = opts.gymName.trim();
+  const inviter = isText(opts.inviterName) ? opts.inviterName.trim() : null;
+  const address = isText(opts.gymAddress) ? opts.gymAddress.trim() : null;
+  // A quien ya tenía la cuenta abierta le falta aceptar: todavía no está en el equipo.
+  const verb = opts.mustAccept ? "te invitó" : "te sumó";
+  const subject = `¡${name}, ${gym} ${verb} a su equipo! 💪`;
+  const next = opts.mustAccept
+    ? `Elige tu contraseña, entra y acepta la invitación de ${gym}.`
+    : "Elige tu contraseña para entrar.";
+  return {
+    redesigned: true,
+    subject,
+    html: renderRedesignMail(
+      {
+        subject,
+        preheader: `${inviter ?? gym} ${verb} como entrenador. ${next}`,
+        greetingName: name,
+        titleHtml: titleHtml(`${gym} ${verb} a su equipo.`, gym),
+        content:
+          lead(
+            `${bold(inviter ?? gym)} ${verb} como ${bold("entrenador")}. En tu portal de DashCore vas a ver ${bold("tus clases")}, ${bold("tu agenda")} y ${bold("tus alumnos")}.`,
+          ) +
+          secondary(next) +
+          ctaLink(opts.activationLink, "Crear mi contraseña") +
+          dataBox(
+            `${heading("Tu cuenta", true)}${rowsTable([
+              { label: "Gimnasio", value: address ? `${gym} · ${address}` : gym, wrap: true },
+              { label: "Rol", value: "Entrenador" },
+              { label: "Correo", value: opts.to, wrap: true },
+              { label: "El link vence", value: "En 7 días" },
+            ])}`,
+            "16px 20px 8px",
+          ),
+        signatureSub: "dashcore.cl",
+        brandSuffix: "Trainer",
+        footerNote: `Te escribimos porque ${inviter ?? gym} ${verb} como entrenador a ${gym} en DashCore. Si no trabajas ahí, ignora este correo.`,
       },
       assets,
     ),

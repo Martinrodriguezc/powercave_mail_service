@@ -65,6 +65,7 @@ All routes are prefixed with `/mail`. Two auth strategies:
 | POST | `/mail/send_trainer_email_verification` | API Key | Trainer email verification link (24h) |
 | POST | `/mail/send_trainer_account_exists` | API Key | Notice that the email already has an account |
 | POST | `/mail/send_trainer_invitation` | API Key | A gym invited the trainer to join |
+| POST | `/mail/send_trainer_activation` | API Key | Un gimnasio creó la cuenta del entrenador: link para elegir su contraseña en el portal web (7 días), siempre con el diseño nuevo: `{ to, gymName, activationLink, greetingName?, inviterName?, gymAddress?, mustAccept? }`. `mustAccept` si la cuenta la creó otro gimnasio |
 | POST | `/mail/send_trainer_welcome` | API Key | Bienvenida al entrenador al terminar de crear su cuenta (verificó el correo o entró con Google), siempre con el diseño nuevo: `{ to, greetingName?, loginLink }` |
 | POST | `/mail/send_athlete_app_invitation` | API Key | Athlete credentials for Dashcore Athletes, signed by the trainer |
 | POST | `/mail/send_athlete_password_reset` | API Key | 6-digit recovery code for the athlete, no gym |

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   sendTrainerAccountExistsEmail,
+  sendTrainerActivationEmail,
   sendTrainerEmailVerificationEmail,
   sendTrainerInvitationEmail,
   sendTrainerWelcomeEmail,
@@ -143,6 +144,40 @@ router.post("/send_trainer_welcome", requireApiKey, async (req, res) => {
     logger.error("Error sending trainer welcome", error, { email: to });
     res.status(500).json({
       message: "Error sending trainer welcome",
+      error: error?.message,
+    });
+  }
+});
+
+router.post("/send_trainer_activation", requireApiKey, async (req, res) => {
+  const { to, gymName, activationLink, greetingName, inviterName, gymAddress, mustAccept } = req.body;
+
+  if (!to || !gymName || !activationLink) {
+    return res.status(400).json({
+      message: "Missing required fields: to, gymName, activationLink",
+    });
+  }
+
+  try {
+    await sendTrainerActivationEmail({
+      to,
+      subject: "",
+      gymName,
+      activationLink,
+      greetingName: greetingName ?? null,
+      inviterName: inviterName ?? null,
+      gymAddress: gymAddress ?? null,
+      mustAccept: mustAccept === true,
+    }, resolveMailContext(req.body));
+
+    logger.success("Trainer activation sent", { email: to });
+    res.status(200).json({ message: "Trainer activation sent successfully" });
+  } catch (error: any) {
+    if (respondIfDailyLimitReached(res, error)) return;
+
+    logger.error("Error sending trainer activation", error, { email: to });
+    res.status(500).json({
+      message: "Error sending trainer activation",
       error: error?.message,
     });
   }

@@ -1,5 +1,6 @@
 import {
   TrainerAccountExistsMail,
+  TrainerActivationMail,
   TrainerEmailVerificationMail,
   TrainerInvitationMail,
   TrainerWelcomeMail,
@@ -7,7 +8,7 @@ import {
 import { trainerAccountExistsTemplate } from "../domain/templates";
 import { sendMail } from "./mail";
 import type { MailContext } from "./mailLog";
-import { trainerInvitationMail, trainerVerificationMail, trainerWelcomeMail } from "./trainerMails/trainerMails";
+import { trainerActivationMail, trainerInvitationMail, trainerVerificationMail, trainerWelcomeMail } from "./trainerMails/trainerMails";
 
 // Ninguno interpola gymName ni logoImg: el entrenador no pertenece a un
 // gimnasio y la cabecera lleva la marca de la plataforma.
@@ -50,6 +51,18 @@ export const sendTrainerInvitationEmail = async (
   const mail = trainerInvitationMail(opts);
   await sendMail(
     { to: opts.to, subject: mail.subject, html: mail.html },
+    { log: { context: ctx, mailType: "trainer_invitation" } },
+  );
+};
+
+export const sendTrainerActivationEmail = async (
+  opts: TrainerActivationMail,
+  ctx: MailContext,
+): Promise<void> => {
+  const mail = trainerActivationMail(opts);
+  await sendMail(
+    { to: opts.to, subject: mail.subject, html: mail.html },
+    // Misma categoría en el registro: es la invitación de quien aún no tiene contraseña.
     { log: { context: ctx, mailType: "trainer_invitation" } },
   );
 };

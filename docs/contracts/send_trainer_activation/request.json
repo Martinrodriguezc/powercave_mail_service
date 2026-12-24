@@ -1,0 +1,9 @@
+{
+  "to": "entrenador@example.com",
+  "gymName": "Box Pulso",
+  "activationLink": "https://app.example.com/auth/trainer/reset-password?token=abc",
+  "greetingName": "Matías",
+  "inviterName": "Rodrigo Pizarro",
+  "gymAddress": "Ñuñoa",
+  "mustAccept": false
+}

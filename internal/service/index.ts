@@ -30,6 +30,7 @@ export { sendLowStockAlertEmail } from "./lowStockAlert";
 export {
   sendTrainerEmailVerificationEmail,
   sendTrainerAccountExistsEmail,
+  sendTrainerActivationEmail,
   sendTrainerInvitationEmail,
   sendTrainerWelcomeEmail,
 } from "./trainerAccount";
